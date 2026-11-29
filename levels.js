@@ -17,7 +17,8 @@
 //   (125 – zalany dolny rząd, -100 – cała komnata pod wodą).
 // Poziom: name, theme (0–11: 9 Krio, 10 Verdan, 11 Ignis), sky (rząd 0 pod gołym niebem), drop (start – spadanie z nieba), dropMsg,
 //   lock (drzwi zamknięte, dopóki Lord żyje), chapter (tytuł rozdziału na ekranie przejścia),
-//   start: { room, r, c, dir }, ship: { diff, from, to, speeder? } – poziom lotu statkiem (ship.js); speeder: true = pościg ścigaczem w lesie.
+//   start: { room, r, c, dir }, ship: { diff, from, to, speeder?, biome? } – poziom lotu statkiem (ship.js); speeder: true = pościg ścigaczem,
+//   biome: forest (domyślnie) | snow (skutery na lodowcu) | city (ulice miasta).
 // Przeciwnicy: k: blaster | rifle | shield (tarcza z przodu) | sniper (laser, daleki strzał) | jet (plecak
 //   odrzutowy, strzały ukośne) | lord | drone; sty – wygląd (raider, aqua, snow, scout, ash, lord2–lord6),
 //   name – imię bossa, dbl – dwustronne ostrze, dual – dwa ostrza, sleep – śpi do alarmu.
@@ -626,6 +627,7 @@ const LEVELS = [
               '__H__  __#'],
         foes: [{ k: 'rifle', r: 1, c: 7, dir: -1, sty: 'snow' }, { k: 'shield', r: 2, c: 4, dir: 1, sty: 'snow' }, { k: 'lord', mini: 1, r: 1, c: 2, dir: 1 }] },
     ] },
+  { name: 'Pościg na skuterach', ship: { diff: 1, speeder: true, biome: 'snow', from: 'haldor', to: 'haldor' }, dk: { name: 'Obława na lodowcu' }, pd: 1 },
   { name: 'Zamarznięty klasztor', theme: 9, pd: 1, start: { room: 0, r: 2, c: 1, dir: 1 }, lore: 'Księga klasztoru: „Mnisi odeszli, gdy przyszedł mróz.”', sky: true , rooms: [
       { map: ['#__O_  _T_',
               '#__ __B_ _',
@@ -674,7 +676,7 @@ const LEVELS = [
               '_________D'],
         foes: [{ k: 'lord', r: 2, c: 6, dir: -1, L: { sty: 'lord9', name: 'Lord Kael', dbl: true }, D: { sty: 'mistrz3', name: 'Mistrz Brann', bc: 'yellow', dual: true } }] },
     ] },
-  { name: 'Pościg w puszczy Mory', ship: { diff: 1, speeder: true, from: 'haldor', to: 'mora' }, dk: { name: 'Obława w puszczy Mory' }, pd: 1 },
+  { name: 'Lot nad puszczą Mory', ship: { diff: 1, from: 'haldor', to: 'mora' }, dk: { name: 'Desant na Morę' }, pd: 1 },
   { name: 'Korzenie Mory', theme: 10, pd: 1, start: { room: 0, r: 1, c: 1, dir: 1 }, lore: 'Kora drzewa: „Korzenie Mory pamiętają wszystkich, którzy tu weszli.”', sky: true, chapter: 'ROZDZIAŁ X – PUSZCZA MORY', drop: true , rooms: [
       { map: ['#T___ _O_ ',
               '#____ __S_',
@@ -747,8 +749,8 @@ const LEVELS = [
               '_________D'],
         foes: [{ k: 'lord', r: 2, c: 6, dir: -1, L: { sty: 'lord10', name: 'Wiedźma Mory', dual: true }, D: { sty: 'mistrz4', name: 'Mistrzyni Ael', bc: 'cyan', dbl: true } }] },
     ] },
-  { name: 'Przelot przez pas wraków', ship: { diff: 1, from: 'mora', to: 'tharn' }, dk: { name: 'Atak na konwój Republiki' }, pd: 1 },
-  { name: 'Bramy Tharnu', theme: 1, pd: 1, start: { room: 0, r: 2, c: 1, dir: 1 }, lore: 'Tablica: „Tharn – więzienie bez wyjścia.”', chapter: 'ROZDZIAŁ XI – WIĘZIENIE THARN' , rooms: [
+  { name: 'Lot na Nekros', ship: { diff: 1, from: 'mora', to: 'nekros' }, dk: { name: 'Lot na Coruvię', ship: { diff: 1, from: 'mora', to: 'coruvia' } }, pd: 1 },
+  { name: 'Bramy Nekros', theme: 1, pd: 1, start: { room: 0, r: 2, c: 1, dir: 1 }, lore: 'Tablica: „Nekros – miasto Kręgu. Obcy giną przed świtem.”', chapter: 'ROZDZIAŁ XI – MIASTO NEKROS', dk: { name: 'Bramy Coruvii', theme: 0, lore: 'Tablica: „Coruvia – stolica Republiki i siedziba Zakonu.”', chapter: 'ROZDZIAŁ XI – STOLICA CORUVII' } , rooms: [
       { map: ['#__O_  _T_',
               '#__ __B_ _',
               '#H____S___'],
@@ -762,7 +764,7 @@ const LEVELS = [
               '__F__S__ #'],
         foes: [{ k: 'blaster', r: 2, c: 4, dir: 1 }, { k: 'blaster', r: 1, c: 3, dir: 1, sty: 'magma' }] },
     ] },
-  { name: 'Cele wysokie', theme: 1, pd: 1, start: { room: 0, r: 1, c: 1, dir: 1 }, lore: 'Rejestr cel: „Więźniowie wysokich cel nigdy nie widzieli nieba.”' , rooms: [
+  { name: 'Dachy miasta', theme: 1, pd: 1, start: { room: 0, r: 1, c: 1, dir: 1 }, lore: 'Graffiti: „Na dachach Nekros straż nie śpi nigdy.”', dk: { name: 'Dachy stolicy', theme: 0, lore: 'Plakat: „Republika czuwa nad każdym dachem.”' } , rooms: [
       { map: ['#_O__  _T_',
               '#______ __',
               '#H_ _F____'],
@@ -776,7 +778,7 @@ const LEVELS = [
               '__H__  __#'],
         foes: [{ k: 'blaster', r: 1, c: 7, dir: -1, sty: 'magma' }, { k: 'shield', r: 2, c: 4, dir: 1, sty: 'ash' }, { k: 'lord', mini: 1, r: 1, c: 2, dir: 1 }] },
     ] },
-  { name: 'Kuźnia łańcuchów', theme: 1, pd: 1, start: { room: 0, r: 2, c: 1, dir: 1 }, lore: 'Instrukcja kuźni: „Łańcuchy hartuje się w lawie.”' , rooms: [
+  { name: 'Targ cieni', theme: 1, pd: 1, start: { room: 0, r: 2, c: 1, dir: 1 }, lore: 'Szyld: „Na Targu cieni kupisz wszystko – nawet czyjeś imię.”', dk: { name: 'Plac Senatu', theme: 0, lore: 'Pomnik: „Senat i Zakon – jedna Republika.”' } , rooms: [
       { map: ['#__T_ O__ ',
               '#_ ___ _ _',
               '#H__S___F_'],
@@ -790,7 +792,7 @@ const LEVELS = [
               '__F__S__ #'],
         foes: [{ k: 'rifle', r: 2, c: 4, dir: 1, sty: 'ash' }, { k: 'blaster', r: 1, c: 3, dir: 1 }, { k: 'lord', mini: 1, r: 2, c: 7, dir: -1 }] },
     ] },
-  { name: 'Kanały żaru', theme: 1, pd: 1, start: { room: 0, r: 1, c: 1, dir: 1 }, lore: 'Ostrzeżenie: „Kanały żaru – jeden zły krok i po tobie.”' , rooms: [
+  { name: 'Kanały pod miastem', theme: 1, pd: 1, start: { room: 0, r: 1, c: 1, dir: 1 }, lore: 'Ostrzeżenie: „Kanały odlewni – jeden zły krok i po tobie.”', dk: { name: 'Kanały stolicy', theme: 0, lore: 'Mapa kanałów: „Prowadzą pod twierdzę mistrza.”' } , rooms: [
       { map: ['#T___ _O_ ',
               '#____ __S_',
               '#H_ ____ _'],
@@ -800,7 +802,7 @@ const LEVELS = [
               '__H__  __#'],
         foes: [{ k: 'blaster', r: 1, c: 7, dir: -1, sty: 'magma' }, { k: 'shield', r: 2, c: 4, dir: 1, sty: 'ash' }, { k: 'lord', mini: 1, r: 1, c: 2, dir: 1 }] },
     ] },
-  { name: 'Wieża strażnicza', theme: 1, pd: 1, start: { room: 0, r: 2, c: 1, dir: 1 }, lore: 'Rozkaz: „Wieża strażnicza strzeże areny.”' , rooms: [
+  { name: 'Wieża strażnicza', theme: 1, pd: 1, start: { room: 0, r: 2, c: 1, dir: 1 }, lore: 'Rozkaz: „Wieża strażnicza strzeże areny Mortha.”', dk: { theme: 0, lore: 'Rozkaz: „Wieża strzeże twierdzy mistrza Ivo.”' } , rooms: [
       { map: ['#__O_  _T_',
               '#__ __B_ _',
               '#H____S___'],
@@ -810,7 +812,7 @@ const LEVELS = [
               '__F__S__ #'],
         foes: [{ k: 'rifle', r: 2, c: 4, dir: 1, sty: 'ash' }, { k: 'blaster', r: 1, c: 3, dir: 1 }, { k: 'lord', mini: 1, r: 2, c: 7, dir: -1 }] },
     ] },
-  { name: 'Arena Tharnu', theme: 1, pd: 1, start: { room: 0, r: 1, c: 1, dir: 1 }, lore: 'Napis na arenie: „Wychodzi tylko zwycięzca.”', lock: true , rooms: [
+  { name: 'Arena Mortha', theme: 1, pd: 1, start: { room: 0, r: 1, c: 1, dir: 1 }, lore: 'Napis na arenie: „Wychodzi tylko zwycięzca. Droga do świątyni – przez Mortha.”', lock: true, dk: { name: 'Twierdza mistrza Ivo', theme: 0, lore: 'Napis: „Kto minie twierdzę, ten ujrzy Świątynię Zakonu.”' } , rooms: [
       { map: ['#_O__  _T_',
               '#______ __',
               '#H_ _F____'],
@@ -824,7 +826,7 @@ const LEVELS = [
               '_________D'],
         foes: [{ k: 'lord', r: 2, c: 6, dir: -1, L: { sty: 'lord11', name: 'Lord Morth', dual: true }, D: { sty: 'mistrz5', name: 'Mistrz Ivo', bc: 'purple', dbl: true } }] },
     ] },
-  { name: 'Lot na Nekros', ship: { diff: 1, from: 'tharn', to: 'nekros' }, dk: { name: 'Lot na Coruvię', ship: { diff: 1, from: 'tharn', to: 'coruvia' } }, pd: 1 },
+  { name: 'Pościg do Świątyni Kręgu', ship: { diff: 1, speeder: true, biome: 'city', from: 'nekros', to: 'nekros' }, dk: { name: 'Pościg do Świątyni Zakonu', ship: { diff: 1, speeder: true, biome: 'city', from: 'coruvia', to: 'coruvia' } }, pd: 1 },
   { name: 'Schody Nekros', theme: 4, pd: 1, start: { room: 0, r: 1, c: 1, dir: 1 }, lore: 'Inskrypcja: „Krąg Pięciu przetrwa każdego ucznia.”', chapter: 'ROZDZIAŁ XII – ŚWIĄTYNIA KRĘGU', dk: { name: 'Schody Świątyni', theme: 6, lore: 'Inskrypcja: „Spokój, wiedza, światło – tak uczy Zakon.”', chapter: 'ROZDZIAŁ XII – ŚWIĄTYNIA ZAKONU' } , rooms: [
       { map: ['#_O__  _T_',
               '#______ __',

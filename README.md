@@ -59,7 +59,7 @@ lepsze naprowadzanie). Nie można wydać kryształów związanych z wydanymi pun
 ## Poziomy
 
 Ekran 320×200 px, komnata 3 rzędy × 10 kafli (kafel 32 px, rząd 60 px). Poziom może mieć kilka komnat –
-wyjście za krawędź ekranu przenosi do sąsiedniej. Definicje w `levels.js` (`LEVELS`, 77 poziomów):
+wyjście za krawędź ekranu przenosi do sąsiedniej. Definicje w `levels.js` (`LEVELS`, 78 poziomów):
 
 - **Rozdział I – Cytadela**: Dach Cytadeli, Blok więzienny, Kuźnia reaktora, Zalane tunele, Sala Mrocznego Lorda.
 - **Przelot**: Ucieczka z orbity (myśliwiec, eskadry, krążownik).
@@ -77,8 +77,11 @@ wyjście za krawędź ekranu przenosi do sąsiedniej. Definicje w `levels.js` (`
 - **Przelot**: Szturm na flotę Arcylorda.
 - **Rozdział VI – Ignis (planeta lawy)**: Pola lawy, Kuźnie Arcylorda, Rzeka ognia, Cytadela Popiołu,
   Tron Arcylorda (lawa, dysze ognia, żołnierze w popiele, Arcylord) – tu wybierasz ścieżkę (`choice: true`).
-- **Rozdziały VII–XII (poziomy 36–77, po 7 poziomów: przelot + 5 poziomów + sala bossa)**: stocznie Vardo, kryształowa Seluna,
-  mroźny Haldor, puszcza Mory, więzienie Tharn, a na końcu świątynia (Nekros / Coruvia). Ścieżka zapisuje się w `game.path`
+- **Rozdziały VII–XII (poziomy 36–78, po 6 poziomów planszowych na rozdział)**: stocznie Vardo, kryształowa Seluna,
+  mroźny Haldor, puszcza Mory, a na końcu jedna planeta (Nekros / Coruvia) w dwóch rozdziałach: XI – miasto (Arena Mortha /
+  Twierdza mistrza Ivo), potem pościg ścigaczem ulicami z miasta pod świątynię i XII – świątynia. Między planetami zawsze
+  przelot myśliwcem; dwa pościgi (`speeder: true`, pole `biome`): *Pościg na skuterach* po lodowcu Haldoru (`snow`, w środku
+  rozdziału IX) i *Pościg do Świątyni* ulicami miasta (`city`). Ścieżka zapisuje się w `game.path`
   (zapis gry, `META.lastPath`); `lvDef(i)` nakłada nadpisania ciemnej ścieżki (`dk` w `levels.js`: nazwa, motyw, opis, rozdział),
   a `pathFoe(f)` podmienia jednostki na poziomach z `pd: 1`.
   - **Jasna ścieżka** (przekazy Ael): ścigasz Krąg Lordów – Lord Vex, Pani Szkła, Lord Kael, Wiedźma Mory, Lord Morth;

@@ -2667,11 +2667,11 @@ function updLord(f, dt) {
           'Arcylord': '„Wszyscy moi uczniowie upadli. Ja nie upadnę.”',
           'Lord Vex': '„Stocznie Vardo zbudują flotę nowego mroku.”', 'Pani Szkła': '„W lustrach Seluny zobaczysz własny koniec.”',
           'Lord Kael': '„Arcylord był słaby. Ja nie popełnię jego błędów.”', 'Wiedźma Mory': '„Korzenie Mory pamiętają każdą twoją ranę.”',
-          'Lord Morth': '„Na arenie Tharnu nikt nie wychodzi żywy.”', 'Lord Nihar': '„Krąg cię oczekiwał, rycerzu.”',
+          'Lord Morth': '„Na mojej arenie nikt nie wychodzi żywy.”', 'Lord Nihar': '„Krąg cię oczekiwał, rycerzu.”',
           'Lady Vesk': '„Dwoje na jednego – tak walczy mrok.”',
           'Mistrz Tavi': '„Byłeś moim najlepszym uczniem. Wróć, póki możesz.”', 'Mistrzyni Sera': '„Twoje czerwone ostrze nie pasuje do twoich oczu.”',
           'Mistrz Brann': '„Zakon nie ugnie się przed nowym Arcylordem.”', 'Mistrzyni Ael': '„Prowadziłam cię od Cytadeli... nie zmuszaj mnie do tego.”',
-          'Mistrz Ivo': '„Gniew cię spali, zanim dojdziesz do Coruvii.”', 'Mistrz Korr': '„Mój pradziad stanął kiedyś przed kimś takim jak ty.”',
+          'Mistrz Ivo': '„Gniew cię spali, zanim dojdziesz do Świątyni.”', 'Mistrz Korr': '„Mój pradziad stanął kiedyś przed kimś takim jak ty.”',
           'Mistrz Oko': '„Gniew daje siłę szybko, ale zabiera wszystko. Mówiłem ci.”' };
         say(lordName(f) + ': ' + (Q[f.name] || '„Twoje światło zgaśnie w tych lochach.”'), 3.5);
       }

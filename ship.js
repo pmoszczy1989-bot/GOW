@@ -1,7 +1,7 @@
 'use strict';
 // ===== Lot myśliwcem „Szpon” – widok zza myśliwca (pseudo-3D) =====
 // Wywoływane z game.js: startShip() w loadLevel(), updShip(dt) w update(), drawShip() w draw().
-// Konfiguracja poziomu: LV.ship = { diff, from, to, speeder? } – scenariusz wybierany wg numeru lotu (SH_LV).
+// Konfiguracja poziomu: LV.ship = { diff, from, to, speeder?, biome? (forest | snow | city) } – scenariusz wybierany wg numeru lotu (SH_LV).
 // Świat: x w bok, y w dół, z w głąb ekranu. Kamera tuż za myśliwcem (głębia SH_PZ), świat pędzi ku kamerze z prędkością S.V.
 // Fazy: 'shop' (hangar – ulepszenia za kryształy) → 'fly' → 'boss' → 'jump' (skok) → 'won' (finishLevel()).
 // Kadłub = P.hp (serca bohatera); tarcza pochłania trafienia i sama się odnawia.
@@ -51,6 +51,20 @@ const SH_LV = [
     intro: 'Szturm na flotę – dotrzyj do rowu okrętu flagowego!' },
 ];
 
+// Biomy pościgu ścigaczem: kolory tła, gruntu, mgły i przeszkód
+const SH_BIO = {
+  forest: { sky: ['#08140a', '#2c4a2a'], shaft: 'rgba(200,255,170,0.05)', wall: ['#1a2c1a', '#20321e'], gnd: '#34482a', str: [58, 78, 40],
+    mist: '60,90,60', fog: [40, 62, 40], dust: '170,230,140', tr: [78, 56, 36], trH: [104, 78, 50], trD: [46, 32, 20], br: [40, 28, 18],
+    lg: [84, 60, 38], lgH: [110, 82, 52], lgD: [60, 110, 50], veh: 'Ścigacz', intro: 'Pościg – zgub zwiadowców między drzewami!' },
+  snow: { sky: ['#3a5674', '#c4d8ea'], shaft: 'rgba(255,255,255,0.06)', wall: ['#8aa4bc', '#9ab4ca'], gnd: '#d4e2ee', str: [184, 204, 222],
+    mist: '226,236,246', fog: [206, 220, 236], dust: '255,255,255', tr: [64, 56, 54], trH: [236, 244, 252], trD: [36, 40, 52], br: [230, 240, 250],
+    lg: [130, 176, 214], lgH: [224, 240, 252], lgD: [250, 252, 255], veh: 'Skuter śnieżny', intro: 'Pościg na lodowcu – zgub skutery między sosnami!' },
+  city: { sky: ['#0a0614', '#3a2440'], shaft: 'rgba(255,200,140,0.04)', wall: ['#1c1428', '#261a32'], gnd: '#2a2632', str: [66, 60, 78],
+    mist: '120,80,120', fog: [52, 38, 62], dust: '255,200,120', tr: [74, 70, 90], trH: [112, 106, 134], trD: [40, 36, 52], br: [255, 196, 90],
+    lg: [120, 108, 60], lgH: [210, 180, 80], lgD: [255, 90, 60], veh: 'Ścigacz', win: 1, intro: 'Pościg ulicami – przebij się do świątyni!' },
+};
+const shBio = () => SH_BIO[(SHIP && SHIP.bio) || 'forest'];
+
 // Rodzaje obiektów: hp 0 = niezniszczalne; ship = wrogi pojazd; solid = przeszkoda; box = prostopadłościan (hw, hh)
 const SH_K = {
   eye: { hp: 2, r: 6, ship: true, name: 'Sowa' },
@@ -92,7 +106,9 @@ function shCfg() {
   const n = LEVELS.slice(0, lvl).filter(l => l.ship).length, cfg = LV.ship || {};
   let c = SH_LV[Math.min(n, SH_LV.length - 1)];
   if (!!c.sp !== !!cfg.speeder) c = cfg.speeder ? SH_LV[3] : SH_LV[cfg.diff ? 1 : 0];
-  return Object.assign({}, c, { n: SH_LV.indexOf(c) });
+  const o = Object.assign({}, c, { n: SH_LV.indexOf(c) });
+  if (o.sp) { o.bio = SH_BIO[cfg.biome] ? cfg.biome : 'forest'; o.intro = SH_BIO[o.bio].intro; }
+  return o;
 }
 
 // Klawisz Enter w hangarze (game.js nie mapuje go w trakcie gry)
@@ -104,10 +120,10 @@ window.addEventListener('keydown', e => {
 function startShip() {
   const C = shCfg(), cfg = LV.ship || {}, prev = SHIP;
   SHIP = {
-    C, env: C.env, sp: !!C.sp, n: C.n, from: cfg.from || 'cytadela', to: cfg.to || 'pustynia',
+    C, env: C.env, sp: !!C.sp, bio: C.bio || 'forest', n: C.n, from: cfg.from || 'cytadela', to: cfg.to || 'pustynia',
     dk: 0.85 + C.n * 0.1,               // mnożnik tempa ognia wrogów
     Dtot: C.trench ? C.trench.at + C.trench.D : C.D,
-    fog: C.env === 'forest' ? [40, 62, 40] : C.env === 'nebula' ? [40, 18, 52] : [10, 8, 24],
+    fog: C.env === 'forest' ? SH_BIO[C.bio || 'forest'].fog.slice() : C.env === 'nebula' ? [40, 18, 52] : [10, 8, 24],
     phase: 'shop', sel: prev && prev.lvl === lvl ? SH_UPS.length : 0, smsg: '', smsgT: 0, go: false, lvl,
     t: 0, T: 0, V: C.V, dist: 0,
     px: 0, py: C.sp ? SH_GY - 5 : 2, vx: 0, vy: 0, cx: 0, cy: 0, ang: 0, hopY: 0,
@@ -905,7 +921,7 @@ function shDrawStars(sm) {
     const p = shP(s.x, s.y, s.z);
     if (p[0] < -5 || p[0] > SW + 5 || p[1] < -5 || p[1] > 185) continue;
     const a = Math.min(1, (SH_ZF - s.z) / 200) * (0.4 + s.l * 0.6);
-    if (forest) { dot(p[0], p[1], Math.min(1.6, 0.25 + p[2] * 0.12), `rgba(170,230,140,${a * 0.6})`); continue; }
+    if (forest) { dot(p[0], p[1], Math.min(1.6, 0.25 + p[2] * 0.12), `rgba(${shBio().dust},${a * 0.6})`); continue; }
     const q = shP(s.x, s.y, s.z + 6 + sm * 160 + (S.V / 140) * 4);
     const c = s.l > 0.7 ? `rgba(255,255,255,${a})` : `rgba(190,205,255,${a})`;
     seg([q[0], q[1]], [p[0], p[1]], Math.min(1.8, 0.35 + p[2] * 0.06), c);
@@ -913,36 +929,44 @@ function shDrawStars(sm) {
 }
 
 function shDrawForestBG() {
-  const S = SHIP, ox = -S.cx * 2, hz = shP(0, SH_GY, SH_ZF)[1];
-  // Półmrok pod koronami
+  const S = SHIP, B = shBio(), ox = -S.cx * 2, hz = shP(0, SH_GY, SH_ZF)[1];
+  // Półmrok pod koronami / niebo nad lodowcem / łuna miasta
   let g = ctx.createLinearGradient(0, 0, 0, hz);
-  g.addColorStop(0, '#08140a'); g.addColorStop(1, '#2c4a2a');
+  g.addColorStop(0, B.sky[0]); g.addColorStop(1, B.sky[1]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, SW, hz + 1);
   // Smugi światła
   ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 5; i++) {
     const x = ((i * 83 + ox * 0.5) % 400 + 400) % 400 - 40;
-    ctx.fillStyle = 'rgba(200,255,170,0.05)';
+    ctx.fillStyle = B.shaft;
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 16, 0); ctx.lineTo(x + 50, 180); ctx.lineTo(x + 24, 180); ctx.fill();
   }
   ctx.globalCompositeOperation = 'source-over';
-  // Daleka ściana pni
+  // Daleka ściana pni / sosen / wieżowców
   for (let i = 0; i < 26; i++) {
-    const x = ((i * 23 + shHash(i) * 20 + ox * 0.25) % 360 + 360) % 360 - 20, w = 2 + shHash(i + 5) * 3;
-    ctx.fillStyle = i % 2 ? '#1a2c1a' : '#20321e'; ctx.fillRect(x - w / 2, 0, w, hz);
+    const x = ((i * 23 + shHash(i) * 20 + ox * 0.25) % 360 + 360) % 360 - 20;
+    ctx.fillStyle = B.wall[i % 2];
+    if (B.win) {
+      const w = 8 + shHash(i + 5) * 10, h = hz * (0.35 + shHash(i + 9) * 0.6);
+      ctx.fillRect(x - w / 2, hz - h, w, h);
+      for (let k = 0; k < 8; k++) if (shHash(i * 13 + k) > 0.5) dot(x - w / 2 + 2 + shHash(i + k * 7) * (w - 4), hz - h + 3 + shHash(i * 3 + k) * (h - 6), 0.5, 'rgba(255,200,110,0.7)');
+    } else if (S.bio === 'snow') {
+      const h = hz * (0.25 + shHash(i + 9) * 0.3);
+      poly([[x - 6, hz], [x, hz - h], [x + 6, hz]], B.wall[i % 2]);
+    } else { const w = 2 + shHash(i + 5) * 3; ctx.fillRect(x - w / 2, 0, w, hz); }
   }
   // Grunt: pasy pędzące ku kamerze
-  ctx.fillStyle = '#34482a'; ctx.fillRect(0, hz, SW, 180 - hz);
+  ctx.fillStyle = B.gnd; ctx.fillRect(0, hz, SW, 180 - hz);
   const step = 26, off = S.dist % step;
   for (let j = Math.floor((SH_ZF + off) / step); j > 0; j--) {
     const za = Math.max(SH_NEAR, j * step - off), zb = Math.min(SH_ZF, (j + 1) * step - off);
     if (zb <= za || j % 2) continue;
     const ya = shP(0, SH_GY, za)[1], yb = shP(0, SH_GY, zb)[1];
-    ctx.fillStyle = shCol(58, 78, 40, za); ctx.fillRect(0, yb, SW, ya - yb);
+    ctx.fillStyle = shCol(B.str[0], B.str[1], B.str[2], za); ctx.fillRect(0, yb, SW, ya - yb);
   }
   // Mgła przy horyzoncie
   g = ctx.createLinearGradient(0, hz - 14, 0, hz + 22);
-  g.addColorStop(0, 'rgba(60,90,60,0)'); g.addColorStop(0.45, 'rgba(60,90,60,0.65)'); g.addColorStop(1, 'rgba(60,90,60,0)');
+  g.addColorStop(0, `rgba(${B.mist},0)`); g.addColorStop(0.45, `rgba(${B.mist},0.65)`); g.addColorStop(1, `rgba(${B.mist},0)`);
   ctx.fillStyle = g; ctx.fillRect(0, hz - 14, SW, 36);
   shDrawStars(0);
 }
@@ -1083,17 +1107,18 @@ function shDrawFoe(f) {
     poly(pts, shCol(110, 86, 120, z));
   } else if (f.k === 'log') {
     // Zwalony pień w poprzek drogi
-    const a = shP(f.x - f.hw, f.y, z), b = shP(f.x + f.hw, f.y, z), h = f.hh * s;
-    ctx.fillStyle = shCol(84, 60, 38, z); ctx.fillRect(a[0], a[1] - h, b[0] - a[0], h * 2);
-    ctx.fillStyle = shCol(110, 82, 52, z); ctx.fillRect(a[0], a[1] - h, b[0] - a[0], h * 0.6);
-    for (let i = 0; i < 10; i++) dot(a[0] + (b[0] - a[0]) * shHash(f.seed + i), a[1] - h * 0.8, h * 0.4, shCol(60, 110, 50, z));
+    const a = shP(f.x - f.hw, f.y, z), b = shP(f.x + f.hw, f.y, z), h = f.hh * s, B = shBio(), c = (v, k) => shCol(v[0] * (k || 1), v[1] * (k || 1), v[2] * (k || 1), z);
+    ctx.fillStyle = c(B.lg); ctx.fillRect(a[0], a[1] - h, b[0] - a[0], h * 2);
+    ctx.fillStyle = c(B.lgH); ctx.fillRect(a[0], a[1] - h, b[0] - a[0], h * 0.6);
+    for (let i = 0; i < 10; i++) dot(a[0] + (b[0] - a[0]) * shHash(f.seed + i), a[1] - h * 0.8, h * 0.4, c(B.lgD));
   } else if (f.k === 'tree') {
-    const g = shP(f.x, SH_GY, z), w = f.r * s;
-    ctx.fillStyle = shCol(78, 56, 36, z); ctx.fillRect(g[0] - w, 0, w * 2, g[1]);
-    ctx.fillStyle = shCol(104, 78, 50, z); ctx.fillRect(g[0] - w, 0, w * 0.6, g[1]);
-    ctx.fillStyle = shCol(46, 32, 20, z); ctx.fillRect(g[0] + w * 0.45, 0, w * 0.55, g[1]);
-    poly([[g[0] - w * 1.8, g[1]], [g[0] - w, g[1] - 4 * s], [g[0] + w, g[1] - 4 * s], [g[0] + w * 1.8, g[1]]], shCol(70, 50, 32, z));
-    for (let i = 0; i < 4; i++) { const yy = g[1] - (12 + i * 14) * s; if (yy > 0) seg([g[0] - w * 0.3, yy], [g[0] + w * 0.2, yy - 5 * s], Math.max(0.3, 0.4 * s), shCol(40, 28, 18, z)); }
+    const g = shP(f.x, SH_GY, z), w = f.r * s, B = shBio(), c = v => shCol(v[0], v[1], v[2], z);
+    ctx.fillStyle = c(B.tr); ctx.fillRect(g[0] - w, 0, w * 2, g[1]);
+    ctx.fillStyle = c(B.trH); ctx.fillRect(g[0] - w, 0, w * 0.6, g[1]);
+    ctx.fillStyle = c(B.trD); ctx.fillRect(g[0] + w * 0.45, 0, w * 0.55, g[1]);
+    poly([[g[0] - w * 1.8, g[1]], [g[0] - w, g[1] - 4 * s], [g[0] + w, g[1] - 4 * s], [g[0] + w * 1.8, g[1]]], shCol(B.tr[0] * 0.9, B.tr[1] * 0.9, B.tr[2] * 0.9, z));
+    if (B.win) for (let i = 0; i < 6; i++) { const yy = g[1] - (10 + i * 11) * s; if (yy > 0) { dot(g[0] - w * 0.4, yy, Math.max(0.3, 0.7 * s), c(B.br)); dot(g[0] + w * 0.3, yy - 4 * s, Math.max(0.3, 0.7 * s), c(B.br)); } }
+    else for (let i = 0; i < 4; i++) { const yy = g[1] - (12 + i * 14) * s; if (yy > 0) seg([g[0] - w * 0.3, yy], [g[0] + w * 0.2, yy - 5 * s], Math.max(0.3, 0.4 * s), c(B.br)); }
   } else if (f.k === 'bike') {
     if (z > SH_NEAR + 2) shDrawSpeeder(x, y, Math.sin(f.t * 2 + f.seed) * 0.15, s * 0.25, true, hit, shP(f.x, SH_GY, z)[1]);
   } else if (f.k === 'wtur') {
@@ -1457,8 +1482,10 @@ function shDrawShop() {
   ctx.fillStyle = '#02020a'; ctx.fillRect(96, 22, 128, 46);
   for (let i = 0; i < 40; i++) dot(96 + shHash(i) * 128, 22 + shHash(i + 50) * 46, 0.3 + shHash(i + 9) * 0.4, 'rgba(220,225,255,0.8)');
   if (S.env === 'forest') {
-    ctx.fillStyle = '#2c4a2a'; ctx.fillRect(96, 50, 128, 18);
-    for (let i = 0; i < 14; i++) { ctx.fillStyle = '#16241a'; ctx.fillRect(98 + i * 9 + shHash(i) * 4, 22, 3, 40); }
+    const B = shBio();
+    ctx.fillStyle = B.sky[0]; ctx.fillRect(96, 22, 128, 46);
+    ctx.fillStyle = B.gnd; ctx.fillRect(96, 50, 128, 18);
+    for (let i = 0; i < 14; i++) { ctx.fillStyle = B.wall[i % 2]; ctx.fillRect(98 + i * 9 + shHash(i) * 4, B.win ? 30 + shHash(i + 3) * 14 : 22, B.win ? 7 : 3, 40); }
   } else shDrawPlanet(S.from, 190, 82, 44);
   ctx.restore();
   ctx.strokeStyle = '#4a4e62'; ctx.lineWidth = 2; ctx.strokeRect(96, 22, 128, 46);
@@ -1483,7 +1510,7 @@ function shDrawShop() {
   txt('◆ ' + game.crys, SW - 6, 8, '#f0c040', 'right', 8);
   txt('punkty umiejętności: ' + skPts(), SW - 6, 17, '#9090b0', 'right', 5.5);
   txt('Kadłub: ' + P.hp + '/' + P.max, 6, 8, '#e07060', 'left', 6.5);
-  txt(S.sp ? 'Ścigacz' : 'Myśliwiec „Szpon”', 6, 17, '#9090b0', 'left', 5.5);
+  txt(S.sp ? shBio().veh : 'Myśliwiec „Szpon”', 6, 17, '#9090b0', 'left', 5.5);
   if (S.smsgT > 0) txt(S.smsg, SW / 2, 108, '#f0d890', 'center', 6.5);
 
   const n = SH_UPS.length + 1, W = 74, G = 4, x0 = (SW - (n * W + (n - 1) * G)) / 2, y = 114, h = 62;
