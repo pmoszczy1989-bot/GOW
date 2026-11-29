@@ -77,7 +77,7 @@ wyjście za krawędź ekranu przenosi do sąsiedniej. Definicje w `levels.js` (`
 - **Przelot**: Szturm na flotę Arcylorda.
 - **Rozdział VI – Ignis (planeta lawy)**: Pola lawy, Kuźnie Arcylorda, Rzeka ognia, Cytadela Popiołu,
   Tron Arcylorda (lawa, dysze ognia, żołnierze w popiele, Arcylord) – tu wybierasz ścieżkę (`choice: true`).
-- **Rozdziały VII–XII (poziomy 36–77, po 6 poziomów: przelot + 5 komnat, ostatni z bossem)**: stocznie Vardo, kryształowa Seluna,
+- **Rozdziały VII–XII (poziomy 36–77, po 7 poziomów: przelot + 5 poziomów + sala bossa)**: stocznie Vardo, kryształowa Seluna,
   mroźny Haldor, puszcza Mory, więzienie Tharn, a na końcu świątynia (Nekros / Coruvia). Ścieżka zapisuje się w `game.path`
   (zapis gry, `META.lastPath`); `lvDef(i)` nakłada nadpisania ciemnej ścieżki (`dk` w `levels.js`: nazwa, motyw, opis, rozdział),
   a `pathFoe(f)` podmienia jednostki na poziomach z `pd: 1`.
