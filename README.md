@@ -4,6 +4,7 @@ Platformówka inspirowana klasycznym **Prince of Persia (1989)**, osadzona w rea
 o rycerzach z ostrzami energii. Spadasz z nieba na dach cytadeli, odnajdujesz rękojeść ostrza
 (losowy kolor – nigdy czerwony) i przechodzisz sześć rozdziałów: **Cytadelę**, **pustynię Sarrak**,
 **głębiny Thalos**, **lodowy Krio**, **leśny Verdan** i **wulkaniczny Ignis**. Między planetami lecisz myśliwcem. Każdy rozdział kończy Lord z czerwonym ostrzem.
+Na tronie Arcylorda wybierasz stronę – i grasz kolejne **sześć planet** (rozdziały VII–XII) jasną albo ciemną ścieżką.
 Grafika, dźwięki, postacie i nazwy są autorskie – z inspiracji zapożyczona jest tylko mechanika.
 
 ## Uruchomienie
@@ -58,7 +59,7 @@ lepsze naprowadzanie). Nie można wydać kryształów związanych z wydanymi pun
 ## Poziomy
 
 Ekran 320×200 px, komnata 3 rzędy × 10 kafli (kafel 32 px, rząd 60 px). Poziom może mieć kilka komnat –
-wyjście za krawędź ekranu przenosi do sąsiedniej. Definicje w `levels.js` (`LEVELS`, 35 poziomów):
+wyjście za krawędź ekranu przenosi do sąsiedniej. Definicje w `levels.js` (`LEVELS`, 77 poziomów):
 
 - **Rozdział I – Cytadela**: Dach Cytadeli, Blok więzienny, Kuźnia reaktora, Zalane tunele, Sala Mrocznego Lorda.
 - **Przelot**: Ucieczka z orbity (myśliwiec, eskadry, krążownik).
@@ -75,7 +76,19 @@ wyjście za krawędź ekranu przenosi do sąsiedniej. Definicje w `levels.js` (`
   Gniazdo Łowcy (grzyby-trampoliny, zwiadowcy, bagna).
 - **Przelot**: Szturm na flotę Arcylorda.
 - **Rozdział VI – Ignis (planeta lawy)**: Pola lawy, Kuźnie Arcylorda, Rzeka ognia, Cytadela Popiołu,
-  Tron Arcylorda (lawa, dysze ognia, żołnierze w popiele, finałowy Arcylord).
+  Tron Arcylorda (lawa, dysze ognia, żołnierze w popiele, Arcylord) – tu wybierasz ścieżkę (`choice: true`).
+- **Rozdziały VII–XII (poziomy 36–77, po 6 poziomów: przelot + 5 komnat, ostatni z bossem)**: stocznie Vardo, kryształowa Seluna,
+  mroźny Haldor, puszcza Mory, więzienie Tharn, a na końcu świątynia (Nekros / Coruvia). Ścieżka zapisuje się w `game.path`
+  (zapis gry, `META.lastPath`); `lvDef(i)` nakłada nadpisania ciemnej ścieżki (`dk` w `levels.js`: nazwa, motyw, opis, rozdział),
+  a `pathFoe(f)` podmienia jednostki na poziomach z `pd: 1`.
+  - **Jasna ścieżka** (przekazy Ael): ścigasz Krąg Lordów – Lord Vex, Pani Szkła, Lord Kael, Wiedźma Mory, Lord Morth;
+    słudzy mroku i Akolici Mroku (3 życia). W Świątyni Kręgu: Młodsi Lordowie (3 życia, ciosów nie da się sparować –
+    blok nie działa, brak zwarcia ostrzy), a w sali tronowej Lord Nihar i Lady Vesk naraz.
+  - **Ciemna ścieżka** (doradza Arcylord): ostrze jest tylko czerwone (`SITH`; kryształy trafiają do kolekcji, nie da się zmienić barwy).
+    Pokonujesz mistrzów Zakonu – Tavi, Sera, Brann, Ael, Ivo – z ich kolorowymi ostrzami; wrogami są żołnierze Republiki,
+    Gwardia Świątyni i Rycerze Zakonu. W Świątyni Zakonu na Coruvii: Strażnicy Świątyni (3 życia, nie do sparowania),
+    a na końcu mistrz Korr i mistrz Oko naraz.
+  - Każda ścieżka ma własne przekazy przed rozdziałami (`STORY` 6–11 / d6–d11), epilog (`fin` / `dfin`) i zakończenie (`ENDING`).
 
 Każdy kolejny poziom jest trochę trudniejszy (więcej i silniejszych wrogów, krótsze okna, więcej pułapek).
 
@@ -157,7 +170,7 @@ Na granicy komnat otwarty rząd musi być suchy albo zalany po obu stronach – 
 - Krata otwiera się po naciśnięciu płyty, konsola `K` wyłącza bariery i blokuje kratę w górze.
 - **Zapis**: gra zapisuje się na początku każdego poziomu (`localStorage` `gow_save`: m.in. `got` – kryształy mapy zebrane
   na tym poziomie, `ngp` – cykl Nowej gry+, `ship` – ulepszenia myśliwca). Menu tytułowe: *Kontynuuj*,
-  *Nowa gra* (N), wybór odblokowanego rozdziału (1–6). Postęp trwały – osiągnięcia, ostrza, rekordy – w `gow_meta`
+  *Nowa gra* (N), wybór odblokowanego rozdziału (1–9; rozdziały po wyborze – ostatnio wybrana ścieżka). Postęp trwały – osiągnięcia, ostrza, rekordy – w `gow_meta`
   (`lv` gwiazdki i czasy, `codex`, `outfit`, `wins`, `ngc`, `rush`).
 - **Gracze**: przy pierwszym uruchomieniu wpisujesz imię gracza; na ekranie tytułowym wybierasz gracza (przycisk lub ↑↓),
   dodajesz nowego (*+ Nowy*) albo usuwasz bieżącego (✕). Lista w `gow_players` (`list`, `cur`), każdy gracz ma własne

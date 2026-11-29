@@ -26,6 +26,27 @@ const BLADES = [
   { id: 'white', name: 'białym', col: '#e8f0ff', rgb: '220,230,255' },
 ];
 const RED = { col: '#ff3030', rgb: '255,40,40' };
+// Ostrze ciemnej ścieżki – po wyborze tronu Arcylorda bohater nosi wyłącznie czerwone ostrze
+const SITH = { id: 'sith', name: 'czerwonym', col: RED.col, rgb: RED.rgb };
+// Barwy ostrzy wrogów (mistrzowie Zakonu na ciemnej ścieżce): f.bc
+const BCOL = { blue: BLADES[0], green: BLADES[1], yellow: BLADES[3], cyan: BLADES[4], purple: BLADES[2], white: BLADES[5] };
+const foeBlade = f => (f.bc && BCOL[f.bc]) || RED;
+const darkPath = () => game.path === 'dark';
+// Poziom z nadpisaniami ciemnej ścieżki (pole dk w levels.js)
+const lvDef = i => { const L = LEVELS[i]; return L && L.dk && darkPath() ? Object.assign({}, L, L.dk) : L; };
+// Jednostki po wyborze ścieżki: na jasnej – wciąż słudzy mroku, na ciemnej – Republika i Zakon
+function pathFoe(f) {
+  if (!LV || !LV.pd) return f;
+  const dk = darkPath(), o = Object.assign({}, f);
+  delete o.L; delete o.D;
+  if (f.k === 'lord') {
+    if (f.L || f.D) Object.assign(o, dk ? f.D : f.L);
+    else if (f.mini) Object.assign(o, f.elite
+      ? (dk ? { sty: 'straznik', name: 'Strażnik Świątyni', bc: 'yellow' } : { sty: 'mlord', name: 'Młodszy Lord' })
+      : (dk ? { sty: 'rycerz', name: 'Rycerz Zakonu', bc: 'blue', dual: false } : { sty: 'akolita', name: 'Akolita Mroku' }));
+  } else if (dk && !f.sty && ['blaster', 'rifle', 'shield', 'sniper'].includes(f.k)) o.sty = f.k === 'blaster' || f.k === 'rifle' ? 'rep' : 'temple';
+  return o;
+}
 
 const floorY = r => (r + 1) * RH - 5;
 const colOf = x => Math.floor(x / TW);
@@ -471,14 +492,15 @@ const treeBox = (ci, ni) => ({ x: 8 + ci * 104, y: 30 + ni * 30, w: 96, h: 26 })
 function say(text, sec) { msg = { text, t: sec || 3 }; VOICE.hint(text); }
 
 // Trudność rośnie z każdym poziomem (0 – pierwszy, 1 – ostatni)
-const diff = () => lvl / (LEVELS.length - 1);
+const diff = () => Math.min(1, lvl / 34);
 // Mnożnik trudności (+50%): życie i tempo ataków wrogów, dysze, platformy, fale w lotach
 const HARD = 1.5;
 // Numer rozdziału Lorda (liczba przelotów przed poziomem) – kolejni Lordowie są szybsi i czujniejsi
-const lordLv = () => LEVELS.slice(0, lvl).filter(l => l.ship).length;
+const lordLv = () => Math.min(7, LEVELS.slice(0, lvl).filter(l => l.ship).length);
 const lordName = f => f.name || 'Mroczny Lord';
 
 function mkFoe(f) {
+  f = pathFoe(f);
   const d = diff();
   const hp = Math.round(HARD * (f.k === 'lord' ? 5 + lordLv() : f.k === 'drone' ? 2 + (d > 0.5 ? 1 : 0) : f.k === 'jet' ? 3 + (d > 0.6 ? 1 : 0)
     : f.k === 'sniper' ? 2 : Math.min(5, (f.k === 'rifle' || f.k === 'shield' ? 4 : 3) + (d >= 0.35 ? 1 : 0))) +
@@ -489,8 +511,11 @@ function mkFoe(f) {
     cd: 1.1 + Math.random() * 0.7, vx: 0, vy: 0, air: false, hit: false, shots: 0, ft: 0,
     white: 0, mf: 0, bb: 0, trail: [], aw: false, lost: 0, wait: Math.random(), mv: 0, sd: 0, sdt: 0, fury: false,
     sty: f.sty, name: f.name, dbl: !!f.dbl, dual: !!f.dual, ph: 0, lv: Math.min(4, lordLv()), mark: null, lift: 0,
-    race: RACE[f.sty] || null, rg: 0,
+    race: RACE[f.sty] || null, rg: 0, bc: f.bc, mini: !!f.mini, elite: !!f.elite,
   };
+  // Rycerz / akolita: 3 życia, bez faz bossa; czeka z ostrzem w gotowości
+  if (f.mini) { o.hp = o.max = 3 + Math.min(3, game.ngp || 0); o.lv = 0; o.st = 'guard'; o.aw = true; }
+  if (f.hpm) o.hp = o.max = Math.max(3, Math.round(o.hp * f.hpm));
   if (o.race && o.race.hp) o.hp = o.max = hp + Math.round(HARD * o.race.hp);
   if (f.k === 'drone' || f.k === 'jet') { o.y = o.hy = f.r * RH + 30; o.ph = Math.random() * 6; }
   return o;
@@ -500,7 +525,7 @@ function mkFoe(f) {
 // Posiłki: w komnatach z żołnierzami pojawia się dodatkowy (od rozdziału II – czasem dwóch), w stylu załogi komnaty
 function reinforce(R, ri0) {
   const fs = (R.foes || []).slice();
-  if (lvl < 1 || LV.ship || fs.some(f => f.k === 'lord')) return fs;
+  if (lvl < 1 || LV.ship || fs.some(f => f.k === 'lord' && !f.mini)) return fs;
   const tr = fs.filter(f => ['blaster', 'rifle', 'shield', 'sniper'].includes(f.k));
   if (!tr.length) return fs;
   const wl = R.wl == null ? 999 : R.wl, st = LV.start || {};
@@ -512,7 +537,7 @@ function reinforce(R, ri0) {
     for (let r = 0; r < ROWS; r++) for (let c = 2; c <= 7; c++) if (ok(r, c)) cand.push({ r, c });
     if (!cand.length) break;
     const q = cand[(lvl * 31 + ri0 * 7 + k * 13) % cand.length], src = tr[(ri0 + k) % tr.length];
-    fs.push({ k: (lvl + ri0 + k) % 3 === 0 ? 'rifle' : 'blaster', r: q.r, c: q.c, dir: q.c < 5 ? 1 : -1, sty: src.sty });
+    fs.push({ k: (lvl + ri0 + k) % 3 === 0 ? 'rifle' : 'blaster', r: q.r, c: q.c, dir: q.c < 5 ? 1 : -1, sty: pathFoe(src).sty });
   }
   return fs;
 }
@@ -550,7 +575,8 @@ function enterRoom(k) {
 }
 
 function loadLevel(i) {
-  lvl = i; LV = LEVELS[i];
+  lvl = i; LV = lvDef(i);
+  if (darkPath()) game.blade = SITH;
   game.lvlMax = game.maxHp;
   BOLTS = []; parts = []; DEBRIS = []; WAVES = []; flash = null; used = false;
   gate = 0; gateT = 0; gateTick = 0; lever = false; BLOCKS = [];
@@ -618,10 +644,18 @@ function finishLevel() {
   if (game.rush) { rushNext(); return; }
   game.maxHp = P ? P.max - skl('vital') : game.maxHp;
   levelStars();
-  if (lvl < LEVELS.length - 1) {
-    const next = () => { game.mode = 'trans'; game.trans = 0; }, n = LEVELS[lvl + 1];
+  if (LV.choice && lvl < LEVELS.length - 1) {
+    // Tron Arcylorda: wybór ścieżki, potem dalsze rozdziały jasnej albo ciemnej strony
+    const ch = lvl; showStory('end', () => {
+      if (lvl !== ch) return;
+      META.lastPath = game.path; saveMeta();
+      if (darkPath()) game.blade = SITH;
+      showStory(game.path, () => { game.mode = 'trans'; game.trans = 0; }, darkPath() ? 'CIEMNA STRONA' : 'JASNA STRONA');
+    }, 'TRON ARCYLORDA');
+  } else if (lvl < LEVELS.length - 1) {
+    const next = () => { game.mode = 'trans'; game.trans = 0; }, n = lvDef(lvl + 1);
     if (n.chapter) showStory(chapOf(lvl + 1), next, n.chapter); else next();
-  } else showStory('end', () => {
+  } else showStory(game.path ? 'fin' : 'end', () => {
     game.mode = 'win'; SND.win(); lsSet(SAVE_KEY, null);
     achv('saga'); achv(game.path === 'dark' ? 'dark' : 'light'); sagaWon();
     if (game.time < 3600) achv('fast');
@@ -658,7 +692,7 @@ const barrierOn = c => !used && ((game.anim + c * 0.37) % 3.2) < 2;
 const barBlocks = (r, c) => cell(r, c) === 'E' && barrierOn(c);
 // Dysza płomieni (Ignis): 0,8 s ognia co 2,4 s, przesunięta w fazie zależnie od kolumny
 const ventOn = c => ((game.anim + c * 0.53) % 2.4) < 0.8 * HARD;
-const doorOpen = () => !LV.lock || !ROOMS.some(R => R.foes.some(f => f.k === 'lord' && f.alive));
+const doorOpen = () => !LV.lock || !ROOMS.some(R => R.foes.some(f => f.k === 'lord' && !f.mini && f.alive));
 const inWater = () => RD.wl < 900;
 
 // Czy między dwoma punktami w rzędzie nie ma muru, zamkniętej kraty ani bariery (linia strzału)?
@@ -789,7 +823,7 @@ function die(kind) {
     dron: 'Dron bojowy cię staranował.', lawa: 'Lawa cię pochłonęła.', ogien: 'Płomienie z kratki cię spaliły.',
     kwas: 'Kwas skrzelaka przeżarł pancerz.', zar: 'Kula magmy cię spopieliła.', piesc: 'Mroźny olbrzym zmiażdżył cię pięścią.',
     pazur: 'Pazury modliszaka dosięgły celu.' };
-  const L = ROOMS.length && ROOMS.flatMap(R => R.foes).find(f => f.k === 'lord');
+  const L = ROOMS.length && (ROOMS.flatMap(R => R.foes).find(f => f.k === 'lord' && !f.mini) || ROOMS.flatMap(R => R.foes).find(f => f.k === 'lord'));
   if (L) t.lord = lordName(L) + ' wygrywa ten pojedynek.';
   say(t[kind] || 'Zginąłeś.', 99);
 }
@@ -1472,7 +1506,7 @@ const LKEY = { act: 'A', up: '↑', pull: 'Z', push: 'X' };
 const LNAME = { pull: 'PRZYCIĄGNIĘCIE', push: 'FALA', shield: 'TARCZA', trick: 'ZWÓD', heal: 'ODNOWA',
   throw: 'WIR OSTRZA', choke: 'UŚCISK', bolt: 'BURZA' };
 function startLock(f) {
-  if (game.lock || game.lockCd > 0 || !P.sword || !f.alive || P.st === 'swim' || P.air || P.st === 'dead') return false;
+  if (f.mini || game.lock || game.lockCd > 0 || !P.sword || !f.alive || P.st === 'swim' || P.air || P.st === 'dead') return false;
   const pw = [0, 1].filter(i => game.slots[i] && skl(game.slots[i]) > 0).map(i => i ? 'push' : 'pull');
   const n = Math.min(4, 3 + (f.lv >= 2 || f.fury ? 1 : 0));   // maks. 4 klawisze
   const seq = [...pw];
@@ -1968,6 +2002,7 @@ function updPlayer(dt) {
         p.got = true; MAP[p.r][colOf(p.x)] = '_';
         game.blade = BLADES[Math.floor(Math.random() * BLADES.length)];
         ownBlade(game.blade);
+        if (darkPath()) game.blade = SITH;
         SND.ignite(); SND.sword(); shake(2);
         sparks(p.x, p.y - 44, game.blade.col, 18);
       }
@@ -2183,10 +2218,12 @@ function hitFoe(f, n, dir) {
   sparks(f.x - dir * 4, f.y - 22, game.blade.col, 8);
   if (f.hp <= 0) {
     f.alive = false; f.st = 'fdead'; f.t = 0;
-    if (f.k === 'lord') {
-      say(lordName(f) + ' – pojedynek wygrany! Pole siłowe gaśnie.', 4);
+    if (f.k === 'lord' && f.mini) {
+      say(lordName(f) + ' pokonany. +5 ◆', 2); sparks(f.x, f.y - 30, foeBlade(f).col, 16); addCrys(5, f.x, f.y - 30);
+    } else if (f.k === 'lord') {
+      say(lordName(f) + (doorOpen() ? ' – pojedynek wygrany! Pole siłowe gaśnie.' : ' upada! Został jeszcze jeden.'), 4);
       SND.lord(); shake(4); flash = { col: '#ffffff', t: 0.3 };
-      sparks(f.x, f.y - 30, RED.col, 30); addCrys(10, f.x, f.y - 30);
+      sparks(f.x, f.y - 30, foeBlade(f).col, 30); addCrys(10, f.x, f.y - 30);
     } else { say((f.race ? f.race.name : FOENAME[f.k] || 'Przeciwnik') + ' pokonany. +2 ◆', 2); addCrys(2, f.x, f.y - 20); }
     foePush(f, dir * 6);
     onKill(f);
@@ -2627,7 +2664,15 @@ function updLord(f, dt) {
         f.st = 'rise'; f.t = 0; SND.ignite(); SND.lord(); shake(2);
         const Q = { 'Pani Burz': '„Piasek pogrzebie twoje światło.”', 'Lord Głębin': '„Ocean nie oddaje tego, co pochłonie.”',
           'Królowa Mrozu': '„Twoje serce zamarznie szybciej niż ostrze.”', 'Łowca Verdanu': '„W tym lesie to ja poluję.”',
-          'Arcylord': '„Wszyscy moi uczniowie upadli. Ja nie upadnę.”' };
+          'Arcylord': '„Wszyscy moi uczniowie upadli. Ja nie upadnę.”',
+          'Lord Vex': '„Stocznie Vardo zbudują flotę nowego mroku.”', 'Pani Szkła': '„W lustrach Seluny zobaczysz własny koniec.”',
+          'Lord Kael': '„Arcylord był słaby. Ja nie popełnię jego błędów.”', 'Wiedźma Mory': '„Korzenie Mory pamiętają każdą twoją ranę.”',
+          'Lord Morth': '„Na arenie Tharnu nikt nie wychodzi żywy.”', 'Lord Nihar': '„Krąg cię oczekiwał, rycerzu.”',
+          'Lady Vesk': '„Dwoje na jednego – tak walczy mrok.”',
+          'Mistrz Tavi': '„Byłeś moim najlepszym uczniem. Wróć, póki możesz.”', 'Mistrzyni Sera': '„Twoje czerwone ostrze nie pasuje do twoich oczu.”',
+          'Mistrz Brann': '„Zakon nie ugnie się przed nowym Arcylordem.”', 'Mistrzyni Ael': '„Prowadziłam cię od Cytadeli... nie zmuszaj mnie do tego.”',
+          'Mistrz Ivo': '„Gniew cię spali, zanim dojdziesz do Coruvii.”', 'Mistrz Korr': '„Mój pradziad stanął kiedyś przed kimś takim jak ty.”',
+          'Mistrz Oko': '„Gniew daje siłę szybko, ale zabiera wszystko. Mówiłem ci.”' };
         say(lordName(f) + ': ' + (Q[f.name] || '„Twoje światło zgaśnie w tych lochach.”'), 3.5);
       }
       break;
@@ -2673,11 +2718,13 @@ function updLord(f, dt) {
       if (!f.hit && f.t > 0.07) {
         f.hit = true;
         if (same && d < 44 && Math.sign(dx) === f.dir) {
-          if (P.st === 'block') {
+          if (P.st === 'block' && f.elite) {
+            if (!game.eliteTip) { game.eliteTip = true; say('Elita przebija zasłonę – ciosów nie da się sparować. Odskakuj!', 3); }
+          } else if (P.st === 'block') {
             if (Math.random() < 0.5 && startLock(f)) break;   // ostrza się sczepiają
             SND.clash(); shake(2); game.stop = 0.05;
             const x = (P.x + f.x) / 2;
-            sparks(x, f.y - 28, game.blade.col, 8); sparks(x, f.y - 28, RED.col, 8);
+            sparks(x, f.y - 28, game.blade.col, 8); sparks(x, f.y - 28, foeBlade(f).col, 8);
             f.st = 'stun'; f.t = 0; break;
           }
           hurtPlayer(1, f.dir, 'lord');
@@ -3493,6 +3540,69 @@ const STY = {
   lord6: { type: 'lord', skin: '#5a3a34', hand: '#0a0606', handB: '#050303', arm: '#1a0e0c', armB: '#0e0806',
     body: '#1a0e0c', leg: '#140a08', legB: '#0a0504', boot: '#050202', belt: '#ff4010',
     cloak: '#2a0a06', cloakB: '#140402', hood: '#0e0302', eye: '#ffa020', thick: 5 },
+  // ===== Po wyborze ścieżki: Lordowie Kręgu (jasna ścieżka) =====
+  lord7: { type: 'lord', skin: '#a0a4ac', hand: '#2a2e36', handB: '#1a1d22', arm: '#4a5260', armB: '#30363f',
+    body: '#3a424e', leg: '#2a3038', legB: '#1a1e24', boot: '#0c0e10', belt: '#ff8020',
+    cloak: '#2e343e', cloakB: '#1a1e24', hood: '#20242c', eye: '#ff8020', thick: 5 },
+  lord8: { type: 'lord', skin: '#e8e0f8', hand: '#6a5a9a', handB: '#4a3e70', arm: '#8a7ac0', armB: '#5e5290',
+    body: '#7a6ab0', leg: '#4e4280', legB: '#342a5a', boot: '#1a1430', belt: '#c0f0ff',
+    cloak: '#b0a0e0', cloakB: '#6a5aa0', hood: '#8a7ac8', eye: '#ff40c0', thick: 5 },
+  lord9: { type: 'lord', skin: '#c8a070', hand: '#3a2a1a', handB: '#241a10', arm: '#6a4a2a', armB: '#4a321c',
+    body: '#5a3e24', leg: '#3a2816', legB: '#24180c', boot: '#100a04', belt: '#e0c060',
+    cloak: '#8a6a3a', cloakB: '#5a4424', hood: '#4a3418', eye: '#ff4020', thick: 6 },
+  lord10: { type: 'lord', skin: '#8aa088', hand: '#1e2a20', handB: '#121a14', arm: '#2e4430', armB: '#1e2e20',
+    body: '#2a3a2c', leg: '#1e2a20', legB: '#121a14', boot: '#080c08', belt: '#80ff90',
+    cloak: '#3a2a3e', cloakB: '#221824', hood: '#2a1e2e', eye: '#a0ff40', thick: 5 },
+  lord11: { type: 'lord', skin: '#9a5a40', hand: '#2a120c', handB: '#1a0a06', arm: '#5a2a1c', armB: '#3a1a10',
+    body: '#4a2016', leg: '#3a1a10', legB: '#240e08', boot: '#0e0402', belt: '#ff6030',
+    cloak: '#6a2a1a', cloakB: '#40180e', hood: '#2a0e08', eye: '#ffb030', thick: 6 },
+  nihar: { type: 'lord', skin: '#b8b0c0', hand: '#120a14', handB: '#0a050c', arm: '#2a1430', armB: '#1a0c1e',
+    body: '#22102a', leg: '#180a1e', legB: '#0e0612', boot: '#050206', belt: '#c03060',
+    cloak: '#3a0a2a', cloakB: '#20041a', hood: '#16040e', eye: '#ff2080', thick: 5 },
+  vesk: { type: 'lord', skin: '#e0c8c0', hand: '#2a0a0a', handB: '#1a0404', arm: '#5a1414', armB: '#3a0a0a',
+    body: '#4a0e10', leg: '#30080a', legB: '#1e0406', boot: '#0a0202', belt: '#f0c040',
+    cloak: '#7a1418', cloakB: '#4a0a0c', hood: '#300608', eye: '#ffd040', thick: 5 },
+  akolita: { type: 'lord', skin: '#b8aca8', hand: '#2a2228', handB: '#1a1418', arm: '#3e3038', armB: '#2a2026',
+    body: '#3a2c34', leg: '#2a2026', legB: '#1a1418', boot: '#0c0a0c', belt: '#8a2a30',
+    cloak: '#463440', cloakB: '#2a1e26', hood: '#30222c', eye: '#ff4040', thick: 4 },
+  mlord: { type: 'lord', skin: '#c0b0b0', hand: '#140a0e', handB: '#0a0408', arm: '#30141c', armB: '#1e0a10',
+    body: '#2a1018', leg: '#1e0a10', legB: '#12060a', boot: '#060203', belt: '#ff3040',
+    cloak: '#2e0a12', cloakB: '#1a0408', hood: '#14040a', eye: '#ff2030', thick: 5 },
+  // ===== Ciemna ścieżka: Zakon Mistrzów i Republika =====
+  mistrz1: { type: 'lord', skin: '#d8a880', hand: '#d8a880', handB: '#a87a58', arm: '#c8b48c', armB: '#94805c',
+    body: '#d4c09a', leg: '#6a4a2a', legB: '#4a321c', boot: '#2a1a0c', belt: '#4a2c14',
+    cloak: '#6a4426', cloakB: '#4a2e18', hood: '#5a3a20', hair: '#c8a050', thick: 4 },
+  mistrz2: { type: 'lord', skin: '#8a5a3e', hand: '#8a5a3e', handB: '#62402a', arm: '#b8c0a0', armB: '#8a9274',
+    body: '#c8d0b0', leg: '#5a6440', legB: '#3e462c', boot: '#1e2214', belt: '#3a4224',
+    cloak: '#4a5a34', cloakB: '#323e22', hood: '#3e4c2a', hair: '#1a1210', thick: 4 },
+  mistrz3: { type: 'lord', skin: '#e0b090', hand: '#e0b090', handB: '#b08060', arm: '#a89070', armB: '#7a6648',
+    body: '#b8a078', leg: '#5a4630', legB: '#3e301e', boot: '#1e160c', belt: '#5a3a18',
+    cloak: '#7a5a34', cloakB: '#54401e', hood: '#664a28', hair: '#8a3a1a', beard: '#8a3a1a', thick: 5 },
+  mistrz4: { type: 'lord', skin: '#f0d0b8', hand: '#f0d0b8', handB: '#c0a088', arm: '#d0d8e0', armB: '#9aa4b0',
+    body: '#e0e6ee', leg: '#7a8494', legB: '#525a68', boot: '#22262e', belt: '#4a5a7a',
+    cloak: '#5a6a8a', cloakB: '#3a4660', hood: '#4a5876', hair: '#e8e8f0', thick: 4 },
+  mistrz5: { type: 'lord', skin: '#c89070', hand: '#c89070', handB: '#986448', arm: '#8a7a9a', armB: '#5e5070',
+    body: '#9a8aaa', leg: '#4a3e5a', legB: '#30283e', boot: '#14101a', belt: '#3a2e4a',
+    cloak: '#4a3a5e', cloakB: '#302440', hood: '#3c2e4e', hair: '#2a1a10', beard: '#2a1a10', thick: 4 },
+  korr: { type: 'lord', skin: '#dcac88', hand: '#dcac88', handB: '#ac7c5a', arm: '#c8b890', armB: '#968660',
+    body: '#d8c8a0', leg: '#5a442a', legB: '#3e2e1a', boot: '#1e140a', belt: '#3a2410',
+    cloak: '#5a3a1e', cloakB: '#3e2812', hood: '#4a3018', hair: '#9a9aa0', beard: '#b0b0b8', thick: 5 },
+  oko: { type: 'lord', skin: '#9ab870', hand: '#9ab870', handB: '#6a8848', arm: '#c0a880', armB: '#8a7858',
+    body: '#c8b088', leg: '#6a5838', legB: '#4a3c24', boot: '#2a2014', belt: '#4a3a20',
+    cloak: '#7a6040', cloakB: '#54422a', hood: '#644e32', hair: 'none', ears: true, thick: 4, big: 0.75 },
+  rycerz: { type: 'lord', skin: '#e0b48c', hand: '#e0b48c', handB: '#b0845e', arm: '#c8b48c', armB: '#94805c',
+    body: '#d0bc94', leg: '#6a4e30', legB: '#4a3620', boot: '#241a0e', belt: '#4a2e14',
+    cloak: '#6e4a2a', cloakB: '#4c321a', hood: '#5c3e22', hair: '#3a2410', thick: 4 },
+  straznik: { type: 'lord', skin: '#c89a78', hand: '#3a3424', handB: '#262216', arm: '#c8b070', armB: '#968450',
+    body: '#d8c080', leg: '#7a6438', legB: '#544424', boot: '#2a2010', belt: '#f0d060',
+    cloak: '#c0a050', cloakB: '#8a7234', hood: '#a08640', hair: '#1a1410', thick: 5 },
+  // Żołnierze Republiki i gwardia Świątyni (ciemna ścieżka)
+  rep: { type: 'trooper', hand: '#2a2e3a', handB: '#1a1e26', arm: '#d8dce4', armB: '#a0a6b4',
+    body: '#e4e8f0', plate: '#ffffff', leg: '#b0b8c8', legB: '#848c9c', boot: '#2a2e3a', belt: '#3a5a9a',
+    helm: '#e0e4ec', helmB: '#8a94a8', visor: '#3a8aff', stripe: '#3a6ad0', thick: 5 },
+  temple: { type: 'trooper', hand: '#3a3020', handB: '#262014', arm: '#c8a860', armB: '#947a40',
+    body: '#d8b870', plate: '#f8e8a0', leg: '#8a7040', legB: '#5e4c28', boot: '#2a2010', belt: '#6a4a18',
+    helm: '#d0b060', helmB: '#8a7038', visor: '#40e0ff', stripe: '#f0d060', thick: 6 },
 };
 
 // Kolejki elementów świecących – rysowane po nałożeniu ciemności, więc „świecą” w lochu
@@ -3598,6 +3708,17 @@ function drawHead(h, n, dir, S, C) {
     poly([[x - 2.4, y - 3.8], [x - 1.6, y - 7 - fl], [x - 0.2, y - 4.6], [x + 0.8, y - 8 + fl], [x + 1.6, y - 4.4], [x + 2.8, y - 6.4 - fl], [x + 3, y - 3.4]], C('#ff6a18'));
     EQ.push({ x: x + dir * 1.8, y: y - 1, col: S.visor, r: 5, a: 0.4 });
     EQ.push({ x, y: y - 6, col: '#ff7020', r: 8, a: 0.35 });
+  } else if (S.hair) {
+    // Mistrz / rycerz Zakonu – kaptur zsunięty, odkryta twarz (Oko: duże uszy)
+    ctx.fillStyle = C(S.hood); ctx.beginPath(); ctx.ellipse(n[0], n[1], 4, 1.7, 0, 0, Math.PI * 2); ctx.fill();
+    if (S.ears) { ctx.fillStyle = C(S.skin); poly([[x - dir * 1, y - 1], [x - dir * 7, y - 3.4], [x - dir * 1.6, y + 1.2]], C(S.skin)); poly([[x + dir * 1.6, y - 1], [x + dir * 6.4, y - 3.2], [x + dir * 2, y + 1]], C(S.skin)); }
+    ctx.fillStyle = C(S.skin); ctx.beginPath(); ctx.ellipse(x + dir * 0.4, y, 2.6, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+    if (S.hair !== 'none') {
+      ctx.fillStyle = C(S.hair); ctx.beginPath(); ctx.ellipse(x - dir * 0.8, y - 1.8, 2.8, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x - dir * 2.2, y, 1, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    if (S.beard) { ctx.fillStyle = C(S.beard); ctx.beginPath(); ctx.ellipse(x + dir * 0.8, y + 2.6, 2, 1.6, 0, 0, Math.PI * 2); ctx.fill(); }
+    dot(x + dir * 1.4, y - 0.4, 0.5, C('#1a1010'));
   } else {
     ctx.fillStyle = C(S.hood); ctx.beginPath(); ctx.ellipse(n[0], n[1], 4.2, 1.8, 0, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.moveTo(x - dir * 3.5, y + 4); ctx.quadraticCurveTo(x - dir * 4, y - 6, x + dir * 1, y - 5.2);
@@ -3977,7 +4098,7 @@ function drawFoe(f) {
   const eq0 = EQ.length, big = S.big || 1;
   ctx.globalAlpha = alpha;
   if (big !== 1) { ctx.save(); ctx.translate(f.x, y); ctx.scale(big, big); ctx.translate(-f.x, -y); }
-  drawFig(f.x, y, f.dir, a, S, { blade, ign, bc: RED, trail: tr, own: f, gun, mf: f.mf, white: f.white, dbl: f.dbl, dual: f.dual,
+  drawFig(f.x, y, f.dir, a, S, { blade, ign, bc: foeBlade(f), trail: tr, own: f, gun, mf: f.mf, white: f.white, dbl: f.dbl, dual: f.dual,
     claw: R.melee === 'pazur', fist: R.melee === 'piesc' });
   if (big !== 1) {
     ctx.restore();
@@ -4445,11 +4566,11 @@ function drawEmissive() {
   for (const b of BOLTS) {
     if (b.lb) {
       // Wirujące czerwone ostrze Lorda
-      const a = game.anim * 26, ux = Math.cos(a) * 11, uy = Math.sin(a) * 11;
-      seg([b.x - ux, b.y - uy], [b.x + ux, b.y + uy], 6, `rgba(${RED.rgb},0.3)`);
-      seg([b.x - ux, b.y - uy], [b.x + ux, b.y + uy], 2.6, `rgba(${RED.rgb},0.9)`);
+      const a = game.anim * 26, ux = Math.cos(a) * 11, uy = Math.sin(a) * 11, BC = foeBlade(b.src || {});
+      seg([b.x - ux, b.y - uy], [b.x + ux, b.y + uy], 6, `rgba(${BC.rgb},0.3)`);
+      seg([b.x - ux, b.y - uy], [b.x + ux, b.y + uy], 2.6, `rgba(${BC.rgb},0.9)`);
       seg([b.x - ux, b.y - uy], [b.x + ux, b.y + uy], 1, '#ffffff');
-      EQ.push({ x: b.x, y: b.y, col: RED.col, r: 16, a: 0.5, rgb: RED.rgb });
+      EQ.push({ x: b.x, y: b.y, col: BC.col, r: 16, a: 0.5, rgb: BC.rgb });
       continue;
     }
     if (b.fire) {
@@ -4639,7 +4760,7 @@ function draw() {
   if (game.mode === 'trans') {
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, SW, SH);
     const k = Math.min(1, game.trans / 0.6, (2.4 - game.trans) / 0.4);
-    const n = LEVELS[lvl + 1];
+    const n = lvDef(lvl + 1);
     if (n.chapter) {
       txt(n.chapter, SW / 2, 74, `rgba(240,192,64,${k})`, 'center', 12);
       txt('Poziom ' + (lvl + 2) + ' – ' + n.name, SW / 2, 98, `rgba(232,216,176,${k})`, 'center', 9);
@@ -4745,7 +4866,7 @@ function drawWin() {
   {
     ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(0, 0, SW, 180);
     const m = Math.floor(game.time / 60), sec = Math.floor(game.time % 60);
-    txt('SAGA UKOŃCZONA', SW / 2, 52, game.path === 'dark' ? '#ff6050' : '#f0c040', 'center', 14);
+    txt(game.path === 'dark' ? 'ZAKON UPADŁ' : game.path === 'light' ? 'KRĄG ROZBITY' : 'SAGA UKOŃCZONA', SW / 2, 52, game.path === 'dark' ? '#ff6050' : '#f0c040', 'center', 14);
     const E = ENDING[game.path === 'dark' ? 'dark' : 'light'];
     if (!game.vEnd) { game.vEnd = true; VOICE.say('Saga ukończona. ' + E.join(' '), 'nar'); }
     let y = 70;

@@ -60,19 +60,19 @@ function saveRun() {
   if (!game.live || game.rush) return;
   META.best = Math.max(META.best || 0, lvl); saveMeta();
   lsSet(SAVE_KEY, { v: 1, lvl, crys: game.crysLvl, spent: game.spent, sk: game.sk, slots: game.slots, maxHp: game.maxHp,
-    time: game.time, blade: game.blade.id, dark: game.dark || 0, got: game.got, ngp: game.ngp || 0, ship: game.shipUp || null });
+    time: game.time, blade: game.blade.id, dark: game.dark || 0, path: game.path || '', got: game.got, ngp: game.ngp || 0, ship: game.shipUp || null });
 }
 function runSave() { const s = lsGet(SAVE_KEY); return s && s.v === 1 && LEVELS[s.lvl] ? s : null; }
 function applyRun(s) {
   game.crys = s.crys; game.spent = s.spent; game.sk = Object.assign({}, s.sk); game.slots = s.slots.slice();
-  game.maxHp = s.maxHp; game.time = s.time; game.dark = s.dark || 0; game.blade = bladeById(s.blade); game.path = '';
+  game.maxHp = s.maxHp; game.time = s.time; game.dark = s.dark || 0; game.blade = bladeById(s.blade); game.path = s.path || '';
   game.ngp = s.ngp || 0; game.shipUp = Object.assign(shipUp0(), s.ship || {});
 }
 
 // ===== Rozdziały =====
 const chapOf = i => LEVELS.slice(0, i + 1).filter(l => l.chapter).length - 1;
 const chapStarts = () => LEVELS.map((l, i) => (l.chapter ? i : -1)).filter(i => i >= 0);
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
 // ===== Kolekcja ostrzy =====
 // Kryształy ostrzy (kafel C) – jeden ukryty w każdym rozdziale; dają barwę i premię. Nigdy czerwony.
@@ -85,7 +85,7 @@ const XBLADES = [
   { id: 'prism', name: 'mieniącym się', col: '#ffffff', rgb: '255,255,255', prism: true, bonus: 'Barwa płynie jak tęcza; moce tańsze o 15%.' },
 ];
 const allBlades = () => BLADES.concat(XBLADES);
-const bladeById = id => allBlades().find(b => b.id === id) || BLADES[0];
+const bladeById = id => id === 'sith' ? SITH : allBlades().find(b => b.id === id) || BLADES[0];
 const hasBlade = id => META.blades.includes(id);
 function ownBlade(b) { if (!hasBlade(b.id)) { META.blades.push(b.id); saveMeta(); } }
 const chapBlade = () => XBLADES[Math.max(0, chapOf(lvl)) % XBLADES.length];
@@ -115,8 +115,8 @@ function pickBladeCrystal(r, c) {
   SND.ignite(); SND.gem(); shake(2);
   flash = { col: b.col, t: 0.25 };
   burst(c * TW + 16, floorY(r) - 12, 24, b.col, 120, 90, true);
-  if (P.sword) game.blade = b;
-  say('Kryształ ostrza! Ostrze świeci ' + b.name + ' światłem. ' + b.bonus + ' (O – kolekcja)', 4);
+  if (P.sword && !darkPath()) game.blade = b;
+  say(darkPath() ? 'Kryształ ostrza trafia do kolekcji – na ścieżce ciemności płonie tylko czerwone ostrze.' : 'Kryształ ostrza! Ostrze świeci ' + b.name + ' światłem. ' + b.bonus + ' (O – kolekcja)', 4);
   achv('crys1');
   if (XBLADES.every(x => hasBlade(x.id))) achv('crysall');
 }
@@ -167,6 +167,7 @@ function achv(id) {
 }
 function toast(head, name, desc) { game.toasts.push({ head, name, desc, t: 0 }); }
 function lordDown(f) {
+  if (f.mini) return;
   const n = lordName(f);
   if (!META.lords.includes(n)) { META.lords.push(n); saveMeta(); }
   if (META.lords.length >= 6) achv('lords');
@@ -202,6 +203,7 @@ function gearKey(k) {
 function equipBlade(b) {
   if (!hasBlade(b.id)) { game.gmsg = 'Tego kryształu jeszcze nie odnaleziono.'; SND.click(); return; }
   if (!P.sword) { game.gmsg = 'Najpierw zdobądź rękojeść ostrza.'; SND.click(); return; }
+  if (darkPath()) { game.gmsg = 'Na ścieżce ciemności płonie tylko czerwone ostrze.'; SND.click(); return; }
   if (game.blade === b) { game.gmsg = 'To ostrze już nosisz.'; return; }
   game.blade = b; game.gmsg = 'Ostrze świeci teraz ' + b.name + ' światłem.'; SND.ignite();
 }
@@ -362,13 +364,57 @@ const STORY = {
       opts: ['Oszczędź go – zgaś ostrze', 'Przyjmij jego moc i tron'] },
   ],
 };
+// ===== Po wyborze na tronie Arcylorda: jasna ścieżka (6–11, fin) i ciemna (d6–d11, dfin) =====
+Object.assign(STORY, {
+  light: [
+    { who: 'ael', lines: ['Zgasiłeś ostrze. Arcylord trafi przed sąd Republiki – Rada jest z ciebie dumna.',
+      'Ale on nie działał sam. Pięciu jego najstarszych uczniów, Krąg Lordów, uciekło z Ignis.',
+      'Dopóki Krąg istnieje, rubieże nie zaznają spokoju. Musimy ich odnaleźć.'] },
+  ],
+  dark: [
+    { who: 'lord', lines: ['Mądry wybór. Klękam przed nowym władcą – i będę ci doradzał.',
+      'Zakon nigdy ci tego nie wybaczy. Jego mistrzowie już ruszają, by cię zatrzymać.',
+      'Uprzedźmy ich. Jeden po drugim – aż do Świątyni na Coruvii.'] },
+    { who: 'nar', lines: ['Twoje ostrze płonie teraz czerwienią. Takie jest prawo ciemności – innego koloru już nie przyjmie.'] },
+  ],
+  6: [{ who: 'ael', lines: ['Lord Vex, pierwszy z Kręgu, zajął stocznie Vardo. Buduje tam nową flotę mroku.',
+    'Robotnicy stoczni są jego zakładnikami. Uważaj na suwnice i reaktory.'] }],
+  7: [{ who: 'ael', lines: ['Kryształowa Seluna – księżyc, z którego pochodzą kryształy ostrzy.',
+    'Pani Szkła zamieniła jego jaskinie w labirynt luster. Nie ufaj własnemu odbiciu.'] }],
+  8: [{ who: 'ael', lines: ['Lord Kael ukrył się w klasztorze na mroźnym Haldorze.',
+    'Mówi się, że chce zająć miejsce Arcylorda. Jest silniejszy niż poprzedni Lordowie.'] }],
+  9: [{ who: 'ael', lines: ['Puszcza Mory szepcze. Wiedźma Mory karmi się strachem tych, którzy w nią wchodzą.',
+    'Zachowaj spokój, rycerzu. Strach to jej broń.'] }],
+  10: [{ who: 'ael', lines: ['Lord Morth zamienił więzienie Tharn w arenę. Więźniowie walczą tam na śmierć dla jego rozrywki.',
+    'Uwolnij ich. To ostatni Lord Kręgu przed jego świątynią.'] }],
+  11: [{ who: 'ael', lines: ['Znaleźliśmy ją: Świątynię Kręgu na martwej planecie Nekros.',
+      'Strzegą jej młodsi Lordowie – ich ciosów nie da się sparować. Odskakuj, zamiast się zasłaniać.',
+      'W sali tronowej czekają ostatni z Kręgu: Lord Nihar i Lady Vesk. Walczą razem.'] }],
+  fin: [{ who: 'ael', lines: ['Krąg rozbity. Ostatni Lordowie mroku upadli w swojej własnej świątyni.',
+    'Mistrz Korr i mistrz Oko czekają na ciebie na Coruvii. Tym razem jako na mistrza.'] }],
+  d6: [{ who: 'lord', lines: ['Twoja flota potrzebuje stoczni Vardo. Republika broni ich razem z mistrzem Tavim.',
+    'Tavi uczył cię szermierki. Pokaż mu, czego nauczyłeś się beze mnie.'] }],
+  d7: [{ who: 'lord', lines: ['Na Selunie rosną kryształy ostrzy. Mistrzyni Sera strzeże ich dla Zakonu.',
+    'Bez nowych kryształów Zakon nie wyszkoli już żadnego rycerza.'] }],
+  d8: [{ who: 'lord', lines: ['Na mroźnym Haldorze Republika ukryła swoją twierdzę. Dowodzi nią mistrz Brann.',
+    'Brann jest silny jak góra. Ale góry też się kruszą.'] }],
+  d9: [{ who: 'lord', lines: ['Mistrzyni Ael czeka na ciebie w puszczy Mory. Ta sama, która prowadziła cię od Cytadeli.',
+    'Nie słuchaj jej słów. Ona już nie jest twoim głosem.'] }],
+  d10: [{ who: 'lord', lines: ['Mistrz Ivo pilnuje więzienia Tharn – tam Republika trzyma moich dawnych żołnierzy.',
+    'Uwolnij ich, a armia ciemności będzie kompletna.'] }],
+  d11: [{ who: 'lord', lines: ['Coruvia. Świątynia Zakonu Mistrzów. Tu wszystko się zaczęło – i tu się skończy.',
+      'Strzegą jej rycerze-strażnicy. Ich ciosów nie sparujesz – odskakuj i tnij.',
+      'Na końcu czekają mistrz Korr i mistrz Oko. Razem.'] }],
+  dfin: [{ who: 'lord', lines: ['Rada Zakonu upadła. Świątynia na Coruvii należy do ciebie.',
+    'Galaktyka klęka przed nowym Arcylordem. Ja klęczę pierwszy.'] }],
+});
 const DARK_PAGE = { who: 'ael', lines: ['Czuję w tobie coraz więcej gniewu. Mistrz Oko też to czuje.',
   'Pioruny i uścisk to narzędzia Lordów. Uważaj, kim się stajesz.'] };
 const ENDING = {
-  light: ['Gasisz ostrze. Arcylord stanie przed sądem Republiki, a sześć światów rubieży znów ma głos w Senacie.',
+  light: ['Krąg Lordów rozbity, a Arcylord stoi przed sądem Republiki. Dwanaście światów znów oddycha.',
     'Mistrz Korr proponuje ci miejsce w Nowej Radzie, a mistrz Oko po raz pierwszy od stu lat się uśmiecha.'],
-  dark: ['Zasiadasz na tronie z popiołu. Floty rubieży kłaniają się nowemu władcy, a Republika drży.',
-    'W Świątyni na Coruvii Rada milknie. Hologram Ael gaśnie na zawsze.'],
+  dark: ['Świątynia Zakonu na Coruvii płonie. Ostatni mistrzowie padli, a Republika nie ma już obrońców.',
+    'Zasiadasz na tronie galaktyki z czerwonym ostrzem w dłoni. Arcylord klęczy u twych stóp.'],
 };
 // Napisy otwierające: wiersze w „perspektywie” – im wyżej, tym mniejsze i ciemniejsze
 const CRAWL_SPD = 9, CRAWL_SZ = 8;
@@ -403,8 +449,10 @@ function drawCrawl(S) {
 }
 
 function showStory(key, then, title) {
+  // Na ciemnej ścieżce rozdziały VII–XII i epilog mają własną fabułę (klucze d6–d11, dfin)
+  if (darkPath() && ((typeof key === 'number' && key >= 6) || key === 'fin')) key = 'd' + key;
   const pages = (STORY[key] || []).slice();
-  if (typeof key === 'number' && key >= 2 && (game.dark || 0) >= 10) pages.splice(pages.length, 0, DARK_PAGE);
+  if (typeof key === 'number' && key >= 2 && !game.path && (game.dark || 0) >= 10) pages.splice(pages.length, 0, DARK_PAGE);
   if (!pages.length) { then(); return; }
   game.story = { pages, i: 0, t: 0, sel: 0, then, title: title || '' };
   if (pages[0].crawl && SND.fanfare) SND.fanfare();
@@ -545,7 +593,8 @@ function buildMenu() {
   }).join('') + '<button data-m="addp" title="Dodaj gracza">+ Nowy</button>' +
     `<button data-m="del" title="Usuń gracza ${escH(PL.cur)}">✕</button>` +
     (PL.list.length > 1 ? ' <small>(↑↓ zmiana)</small>' : '') + '</div>';
-  if (s) h += `<button data-m="cont" class="main">▶ Kontynuuj – poziom ${s.lvl + 1}: ${LEVELS[s.lvl].name} <kbd>Enter</kbd></button>`;
+  if (s) { const g = game.path; game.path = s.path || ''; const nm = lvDef(s.lvl).name; game.path = g;
+    h += `<button data-m="cont" class="main">▶ Kontynuuj – poziom ${s.lvl + 1}: ${nm} <kbd>Enter</kbd></button>`; }
   h += `<button data-m="new"${s ? '' : ' class="main"'}>Nowa gra <kbd>${s ? 'N' : 'Enter'}</kbd></button>`;
   if (META.ngc) h += `<button data-m="ngp" title="Zachowujesz umiejętności, kryształy, ostrze i ulepszenia myśliwca; wrogowie są silniejsi">Nowa gra+ (cykl ${META.ngc.ngp}) <kbd>P</kbd></button>`;
   if (rushList().length && META.lords.length) h += `<button data-m="rush" title="Walki z pokonanymi Lordami jedna po drugiej">⚔ Starcia z Lordami (${rushList().length}) <kbd>B</kbd></button>`;
@@ -600,8 +649,12 @@ function chapGame(i) {
   if (s) applyRun(s);
   else { game.maxHp = 3; game.time = 0; skReset(); game.crys = chapOf(i) * 25; game.dark = 0; game.path = ''; game.blade = BLADES[0]; game.ngp = 0; game.shipUp = shipUp0(); }
   if (!P || !game.blade) game.blade = BLADES[0];
+  // Rozdziały po wyborze: ścieżka z zapisu albo ostatnio wybrana
+  const ci = LEVELS.findIndex(l => l.choice);
+  if (ci >= 0 && i > ci && !game.path) game.path = META.lastPath || 'light';
+  if (ci >= 0 && i <= ci) game.path = '';
   loadLevel(i);
-  showStory(chapOf(i), () => { game.mode = 'play'; }, LEVELS[i].chapter);
+  showStory(chapOf(i), () => { game.mode = 'play'; }, LV.chapter);
 }
 
 
@@ -646,6 +699,27 @@ const CODEX = [
   ['Królowa Mrozu', 'Królowa Mrozu', 'Pani lodowego Krio z ostrzem dwustronnym. „Twoje serce zamarznie szybciej niż ostrze.”'],
   ['Łowca Verdanu', 'Łowca Verdanu', 'Myśliwy w skórach i rogach, walczy dwoma ostrzami. „W tym lesie to ja poluję.”'],
   ['Arcylord', 'Arcylord', 'Mistrz wszystkich Lordów, władca wulkanicznego Ignis. „Wszyscy moi uczniowie upadli. Ja nie upadnę.”'],
+  // Po wyborze ścieżki
+  ['rep', 'Żołnierz Republiki', 'Biały pancerz i niebieski wizjer. Na ciemnej ścieżce bronią światów przed nowym Arcylordem.'],
+  ['temple', 'Gwardia Świątyni', 'Złota zbroja strażników Zakonu – ciężkie tarcze i dalekie strzały.'],
+  ['Akolita Mroku', 'Akolita Mroku', 'Uczeń Kręgu Lordów. Trzy trafienia i po walce, ale tnie szybko.', { k: 'lord', sty: 'akolita' }],
+  ['Młodszy Lord', 'Młodszy Lord', 'Elita Świątyni Kręgu: trzy życia, a jego ciosów nie da się sparować. Odskakuj!', { k: 'lord', sty: 'mlord' }],
+  ['Rycerz Zakonu', 'Rycerz Zakonu', 'Rycerz z niebieskim ostrzem. Staje ci na drodze na ciemnej ścieżce.', { k: 'lord', sty: 'rycerz', bc: 'blue' }],
+  ['Strażnik Świątyni', 'Strażnik Świątyni', 'Elita Coruvii: trzy życia i ciosy, których nie da się sparować.', { k: 'lord', sty: 'straznik', bc: 'yellow' }],
+  ['Lord Vex', 'Lord Vex', 'Pierwszy z Kręgu, pan stoczni Vardo. „Stocznie Vardo zbudują flotę nowego mroku.”', { k: 'lord', sty: 'lord7' }],
+  ['Pani Szkła', 'Pani Szkła', 'Władczyni kryształowej Seluny. „W lustrach Seluny zobaczysz własny koniec.”', { k: 'lord', sty: 'lord8', dbl: true }],
+  ['Lord Kael', 'Lord Kael', 'Najsilniejszy z Kręgu, chce zastąpić Arcylorda. „Ja nie popełnię jego błędów.”', { k: 'lord', sty: 'lord9', dual: true }],
+  ['Wiedźma Mory', 'Wiedźma Mory', 'Karmi się strachem wędrowców puszczy. „Korzenie Mory pamiętają każdą twoją ranę.”', { k: 'lord', sty: 'lord10', dbl: true }],
+  ['Lord Morth', 'Lord Morth', 'Pan areny w więzieniu Tharn. „Na arenie Tharnu nikt nie wychodzi żywy.”', { k: 'lord', sty: 'lord11', dual: true }],
+  ['Lord Nihar', 'Lord Nihar', 'Jeden z dwóch ostatnich Lordów Kręgu – walczy razem z Lady Vesk.', { k: 'lord', sty: 'nihar', dual: true }],
+  ['Lady Vesk', 'Lady Vesk', 'Druga strażniczka tronu Kręgu, z ostrzem dwustronnym. „Dwoje na jednego – tak walczy mrok.”', { k: 'lord', sty: 'vesk', dbl: true }],
+  ['Mistrz Tavi', 'Mistrz Tavi', 'Twój dawny nauczyciel szermierki. Broni stoczni Vardo niebieskim ostrzem.', { k: 'lord', sty: 'mistrz1', bc: 'blue' }],
+  ['Mistrzyni Sera', 'Mistrzyni Sera', 'Strażniczka kryształów Seluny z zielonym ostrzem.', { k: 'lord', sty: 'mistrz2', bc: 'green', dbl: true }],
+  ['Mistrz Brann', 'Mistrz Brann', 'Brodaty olbrzym Zakonu, dowódca twierdzy na Haldorze. Żółte ostrza.', { k: 'lord', sty: 'mistrz3', bc: 'yellow', dual: true }],
+  ['Mistrzyni Ael', 'Mistrzyni Ael', 'Twoja dawna mentorka. „Prowadziłam cię od Cytadeli... nie zmuszaj mnie do tego.”', { k: 'lord', sty: 'mistrz4', bc: 'cyan', dbl: true }],
+  ['Mistrz Ivo', 'Mistrz Ivo', 'Strażnik więzienia Tharn z fioletowymi ostrzami.', { k: 'lord', sty: 'mistrz5', bc: 'purple', dual: true }],
+  ['Mistrz Korr', 'Mistrz Korr', 'Prawnuk legendarnego mistrza, przewodniczący Nowej Rady. Walczy razem z mistrzem Oko.', { k: 'lord', sty: 'korr', bc: 'blue', dual: true }],
+  ['Mistrz Oko', 'Mistrz Oko', 'Maleńki, sędziwy strażnik Zakonu. „Gniew daje siłę szybko, ale zabiera wszystko.”', { k: 'lord', sty: 'oko', bc: 'green' }],
 ];
 const PLANETS = [
   ['#8a7a9a', 'Mroczna twierdza na skalnej grani. Lochy pełne pułapek, kolców i strażników – tu zaczyna się droga rycerza.'],
@@ -653,8 +727,15 @@ const PLANETS = [
   ['#3090b0', 'Oceaniczny świat zatopionych stacji. Pływanie pod wodą – pilnuj tlenu.'],
   ['#c8e0f0', 'Skuta lodem planeta. Śliskie posadzki, mróz i szturmowcy w bieli.'],
   ['#50a050', 'Leśny księżyc gigantycznych drzew. Pnącza, platformy i łowcy w cieniu liści.'],
-  ['#e05020', 'Wulkaniczna twierdza Arcylorda. Rzeki lawy, popiół i ostatnia bitwa sagi.'],
+  ['#e05020', 'Wulkaniczna twierdza Arcylorda. Rzeki lawy, popiół i tron, przy którym wybierasz swoją ścieżkę.'],
+  ['#a0aab8', 'Stoczniowa planeta pełna suwnic, reaktorów i taśm montażowych.'],
+  ['#b8a0f0', 'Księżyc z kryształu – jaskinie luster, z których pochodzą kryształy ostrzy.'],
+  ['#d0e0f0', 'Mroźne góry z klasztorem i lodowymi kopalniami.'],
+  ['#80c090', 'Bagienna puszcza o korzeniach starszych niż Republika.'],
+  ['#e08050', 'Skalne więzienie z areną, kolcami i dyszami ognia.'],
+  ['#e03048', 'Martwa planeta Nekros ze Świątynią Kręgu Lordów.', '#f0d070', 'Coruvia – złota Świątynia Zakonu Mistrzów i siedziba Nowej Rady.'],
 ];
+const planetOf = k => { const q = PLANETS[k] || PLANETS[0]; return q[2] && darkPath() ? [q[2], q[3]] : q; };
 const CTABS = ['WROGOWIE', 'PLANETY', 'STROJE', 'REKORDY'];
 const seen = k => META.codex.includes(k);
 function codexSee() {
@@ -665,7 +746,9 @@ function codexSee() {
   }
   if (ch) saveMeta();
 }
-const codexLen = () => [CODEX.length, PLANETS.length, OUTFITS.length, 0][game.ctab];
+const codexLen = () => [CODEX.length, PLANETS.length, OUTFITS.length, Math.ceil(chapStarts().length / 6)][game.ctab];
+// Przewijanie listy: pierwszy widoczny wiersz
+const codexTop = () => { const m = codexLen(), v = Math.floor(146 / codexRow()); return m <= v ? 0 : Math.max(0, Math.min(m - v, game.csel - (v >> 1))); };
 function openCodex() {
   if (game.mode === 'play' && P && P.st !== 'ship' && P.st !== 'dead' && !game.lock && !game.qte) {
     game.mode = 'codex'; game.ctab = game.ctab || 0; game.csel = 0; game.cmsg = ''; for (const k in K) K[k] = false;
@@ -683,10 +766,11 @@ function codexTap(e) {
   const x = (e.clientX - r.left) / r.width * SW, y = (e.clientY - r.top) / r.height * SH;
   if (y > 180) { game.mode = 'play'; return; }
   if (y >= 14 && y <= 27) { const t = Math.floor((x - 20) / 70); if (t >= 0 && t < CTABS.length) { game.ctab = t; game.csel = 0; game.cmsg = ''; } return; }
-  const i = Math.floor((y - 31) / codexRow()), m = codexLen();
+  if (game.ctab === 3) { codexKey('down'); return; }
+  const i = codexTop() + Math.floor((y - 31) / codexRow()), m = codexLen();
   if (x < 124 && i >= 0 && i < m) { if (game.csel === i && game.ctab === 2) codexKey('act'); else { game.csel = i; game.cmsg = ''; } }
 }
-const codexRow = () => (game.ctab === 0 ? Math.min(8.6, 146 / CODEX.length) : 12);
+const codexRow = () => (game.ctab === 0 ? 8.6 : 12);
 // Postać w dużej skali (bez świecących elementów – kolejki EQ/BQ nie są tu rysowane)
 function codexFig(f, x, y, sc) {
   ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-f.x, -f.y);
@@ -701,20 +785,21 @@ function drawCodex() {
     rrect(20 + i * 70, 14, 66, 12, 2, on ? 'rgba(60,70,110,0.95)' : 'rgba(20,24,38,0.95)');
     txt(t, 53 + i * 70, 20.5, on ? '#ffe080' : '#8890a8', 'center', 6.5);
   });
-  const row = codexRow(), list = (items) => items.forEach((it, i) => {
-    const y = 31 + i * row, sel = i === game.csel;
+  const row = codexRow(), top = codexTop(), vis = Math.floor(146 / row), list = (items) => items.forEach((it, i) => {
+    if (i < top || i >= top + vis) return;
+    const y = 31 + (i - top) * row, sel = i === game.csel;
     if (sel) rrect(6, y, 116, row - 1, 2, 'rgba(60,70,110,0.9)');
     txt(it[0], 10, y + row / 2 - 0.5, it[1], 'left', row > 10 ? 6.5 : row > 8 ? 6 : 5.5);
   });
   const desc = (s, y, col) => { for (const l of wrapTxt(s, 176, 6)) { txt(l, 220, y, col || '#c8c0b0', 'center', 6); y += 8; } return y; };
   if (game.ctab === 0) {
     list(CODEX.map(e => seen(e[0]) ? [e[1], META.lords.includes(e[0]) ? '#ff9090' : '#c8d0e0'] : ['???', '#4a5064']));
-    const li = game.csel - CODEX.findIndex(q => q[0] === 'Mroczny Lord'), e = CODEX[game.csel], ok = seen(e[0]), lord = li >= 0;
+    const li = game.csel - CODEX.findIndex(q => q[0] === 'Mroczny Lord'), e = CODEX[game.csel], ok = seen(e[0]), lord = e[3] ? e[3].k === 'lord' : li >= 0 && li < 6;
     if (ok) {
       const ty = lord ? 'lord' : ['blaster', 'rifle', 'shield', 'sniper', 'drone', 'jet'].includes(e[0]) ? e[0] : 'blaster';
-      const sty = lord ? ['lord', 'lord2', 'lord3', 'lord4', 'lord5', 'lord6'][li] : ty === e[0] ? '' : e[0];
-      const f = mkFoe({ k: ty, sty: sty || undefined, name: lord ? e[0] : undefined, r: 2, c: 5, dir: -1,
-        dbl: lord && [1, 3].includes(li), dual: lord && [2, 4, 5].includes(li) });
+      const sty = e[3] ? e[3].sty : lord ? ['lord', 'lord2', 'lord3', 'lord4', 'lord5', 'lord6'][li] : ty === e[0] ? '' : e[0];
+      const f = mkFoe(Object.assign({ k: ty, sty: sty || undefined, name: lord ? e[0] : undefined, r: 2, c: 5, dir: -1,
+        dbl: lord && [1, 3].includes(li), dual: lord && [2, 4, 5].includes(li) }, e[3] || {}));
       f.st = 'idle';
       codexFig(f, 220, ty === 'drone' || ty === 'jet' ? 80 : 112, 2.4);
       txt(e[1], 220, 124, lord ? '#ff9090' : '#ffe080', 'center', 8);
@@ -723,14 +808,14 @@ function drawCodex() {
     } else { txt('???', 220, 90, '#4a5064', 'center', 14); desc('Jeszcze nie spotkany. Encyklopedia uzupełnia się sama, gdy wejdziesz do komnaty z nowym przeciwnikiem.', 120, '#6a7088'); }
   } else if (game.ctab === 1) {
     const ch = chapStarts(), best = META.best || 0;
-    list(ch.map((i, k) => i <= best ? [ROMAN[k] + '. ' + LEVELS[i].chapter.replace(/^ROZDZIAŁ \S+ [–-] /i, ''), '#c8d0e0'] : [ROMAN[k] + '. ???', '#4a5064']));
-    const i = ch[game.csel], P_ = PLANETS[game.csel] || PLANETS[0];
+    list(ch.map((i, k) => i <= best ? [ROMAN[k] + '. ' + lvDef(i).chapter.replace(/^ROZDZIAŁ \S+ [–-] /i, ''), '#c8d0e0'] : [ROMAN[k] + '. ???', '#4a5064']));
+    const i = ch[game.csel], P_ = planetOf(game.csel);
     if (i <= best) {
       const cx = 220, cy = 70;
       ctx.fillStyle = P_[0]; ctx.beginPath(); ctx.arc(cx, cy, 26, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(cx + 9, cy + 6, 24, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.arc(cx - 9, cy - 9, 8, 0, Math.PI * 2); ctx.fill();
-      txt(LEVELS[i].chapter, cx, 108, '#ffe080', 'center', 7.5);
+      txt(lvDef(i).chapter, cx, 108, '#ffe080', 'center', 7.5);
       const y = desc(P_[1], 120);
       const end = ch[game.csel + 1] || LEVELS.length;
       let st = 0; for (let q = i; q < end; q++) st += (META.lv[q] && META.lv[q].s) || 0;
@@ -748,9 +833,12 @@ function drawCodex() {
     desc(o.ok() ? o.d : 'Odblokuj: ' + o.need, 136, o.ok() ? '#c8c0b0' : '#a08080');
     if (game.cmsg) txt(game.cmsg, 220, 168, '#ffe080', 'center', 6);
   } else {
-    const ch = chapStarts();
+    // Rekordy: po 6 rozdziałów na stronę (↑↓ zmienia stronę)
+    const ch = chapStarts(), pg = game.csel || 0;
+    if (ch.length > 6) txt('strona ' + (pg + 1) + '/' + Math.ceil(ch.length / 6) + ' (↑↓)', SW - 6, 7, '#8890a8', 'right', 5.5);
     ch.forEach((i, k) => {
-      const x = 8 + k * 52, end = ch[k + 1] || LEVELS.length;
+      if (k < pg * 6 || k >= pg * 6 + 6) return;
+      const x = 8 + (k - pg * 6) * 52, end = ch[k + 1] || LEVELS.length;
       txt(ROMAN[k], x + 24, 33, '#f0c040', 'center', 7);
       for (let q = i; q < end; q++) {
         const o = META.lv[q], y = 42 + (q - i) * 13;
@@ -815,13 +903,13 @@ function ngGame() {
 
 // ===== Starcia z Lordami (boss rush) =====
 // Kolejni pokonani Lordowie (do najdalszego poziomu), start od razu w ich sali. Życie przechodzi dalej (+1 po każdym).
-const lordRoom = i => (LEVELS[i].rooms || []).findIndex(R => (R.foes || []).some(f => f.k === 'lord'));
+const lordRoom = i => (LEVELS[i].rooms || []).findIndex(R => (R.foes || []).some(f => f.k === 'lord' && !f.mini));
 const rushList = () => LEVELS.map((l, i) => i).filter(i => i <= (META.best || 0) && lordRoom(i) >= 0);
 function rushGame() {
   const list = rushList();
   if (!list.length) return;
   leaveTitle();
-  game.vEnd = false; game.dark = 0; game.path = ''; game.lp = undefined; game.ngp = 0; game.shipUp = shipUp0();
+  game.vEnd = false; game.dark = 0; game.path = META.lastPath || ''; game.lp = undefined; game.ngp = 0; game.shipUp = shipUp0();
   game.maxHp = 5; game.time = 0; game.crys = 0; game.spent = 0; game.blade = BLADES[0];
   game.sk = {}; SKILLS.forEach(c => c.nodes.forEach(n => { game.sk[n.id] = n.free ? 0 : 2; }));
   game.slots = ['pull', 'bolt'];

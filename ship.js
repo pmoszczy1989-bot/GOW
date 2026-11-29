@@ -791,6 +791,13 @@ function shDrawPlanet(kind, cx, cy, r) {
     krio: { base: ['#f0f8ff', '#8ab4d8', '#1a3050'], atm: '200,230,255' },
     verdan: { base: ['#8ad070', '#2a6a3a', '#0a2010'], atm: '150,255,150' },
     ignis: { base: ['#ff9040', '#8a2010', '#200402'], atm: '255,100,40' },
+    vardo: { base: ['#c0c8d0', '#5a6470', '#141820'], atm: '190,200,220' },
+    seluna: { base: ['#e0f0ff', '#9078c8', '#201438'], atm: '210,190,255' },
+    haldor: { base: ['#d8c090', '#7a5a30', '#201408'], atm: '230,200,140' },
+    mora: { base: ['#a0d0a0', '#3a5a4a', '#0a1410'], atm: '140,220,170' },
+    tharn: { base: ['#e0a070', '#6a3a2a', '#1a0a08'], atm: '240,150,100' },
+    nekros: { base: ['#b04050', '#40101c', '#100208'], atm: '255,60,80' },
+    coruvia: { base: ['#fff0c0', '#c0a050', '#302008'], atm: '255,230,150' },
   }[kind] || { base: ['#888', '#444', '#111'], atm: '200,200,200' };
   ctx.globalCompositeOperation = 'lighter';
   glow(cx, cy, r * 1.25, pal.atm, 0.18);
@@ -1425,7 +1432,7 @@ function shDrawHUD() {
     txt(b.k === 'frigate' ? 'KLINGA' : 'REAKTOR', bx0 - 4, 183.5, '#e06050', 'right', 5.5, true);
   } else {
     const prog = Math.min(1, S.T / S.Dtot);
-    const pc = { cytadela: '#8a60d0', pustynia: '#e09050', ocean: '#40b0d8', krio: '#c0e0ff', verdan: '#70d060', ignis: '#ff6020' };
+    const pc = { cytadela: '#8a60d0', pustynia: '#e09050', ocean: '#40b0d8', krio: '#c0e0ff', verdan: '#70d060', ignis: '#ff6020', vardo: '#a0aab8', seluna: '#b8a0f0', haldor: '#d0a860', mora: '#80c090', tharn: '#e08050', nekros: '#e03048', coruvia: '#f0d070' };
     ctx.fillStyle = '#1c1c2c'; ctx.fillRect(bx0, 183, bw, 1.5);
     ctx.fillStyle = '#5a5a7a'; ctx.fillRect(bx0, 183, bw * prog, 1.5);
     dot(bx0 - 3, 183.7, 2.2, pc[S.from] || '#888');
@@ -1435,7 +1442,7 @@ function shDrawHUD() {
   const s = msg && msg.t > 0 ? msg.text : shipHint();
   txt(s, SW / 2, 193, msg && msg.t > 0 ? '#f0d890' : '#a0a0b0', 'center', s.length > 44 ? 6 : 7);
   txt('✦ ' + S.kills, SW - 4, 186, '#c0b8d8', 'right', 7);
-  if (LV && LV.name) txt((lvl + 1) + '/' + LEVELS.length + '  ' + LV.name, 4, 6, '#a8a0c0', 'left', 7);
+  if (LV && LV.name) txt((lvl + 1) + '/' + LEVELS.length + '  ' + lvDef(lvl).name, 4, 6, '#a8a0c0', 'left', 7);
 }
 
 // ===== Hangar – ekran ulepszeń =====
@@ -1472,7 +1479,7 @@ function shDrawShop() {
   else shDrawFighter(160, 84 + Math.sin(t * 2) * 1.5, Math.sin(t * 0.8) * 0.06, 1.6, false);
 
   txt('HANGAR', SW / 2, 8, '#f0c040', 'center', 9);
-  txt((lvl + 1) + '/' + LEVELS.length + '  ' + LV.name, SW / 2, 17, '#c8c0e0', 'center', 6.5);
+  txt((lvl + 1) + '/' + LEVELS.length + '  ' + lvDef(lvl).name, SW / 2, 17, '#c8c0e0', 'center', 6.5);
   txt('◆ ' + game.crys, SW - 6, 8, '#f0c040', 'right', 8);
   txt('punkty umiejętności: ' + skPts(), SW - 6, 17, '#9090b0', 'right', 5.5);
   txt('Kadłub: ' + P.hp + '/' + P.max, 6, 8, '#e07060', 'left', 6.5);
