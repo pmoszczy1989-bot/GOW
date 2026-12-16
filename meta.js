@@ -598,6 +598,8 @@ function buildMenu() {
   h += `<button data-m="new"${s ? '' : ' class="main"'}>Nowa gra <kbd>${s ? 'N' : 'Enter'}</kbd></button>`;
   if (META.ngc) h += `<button data-m="ngp" title="Zachowujesz umiejętności, kryształy, ostrze i ulepszenia myśliwca; wrogowie są silniejsi">Nowa gra+ (cykl ${META.ngc.ngp}) <kbd>P</kbd></button>`;
   if (rushList().length && META.lords.length) h += `<button data-m="rush" title="Walki z pokonanymi Lordami jedna po drugiej">⚔ Starcia z Lordami (${rushList().length}) <kbd>B</kbd></button>`;
+  const b3 = +lsGet('gow_bonus3d') || 0;
+  h += `<button data-m="3d" title="Osobny poziom w pełnym 3D (WebGL2): platformy i pojedynek z Lordem">🌄 Bonus 3D: Taras Cytadeli${b3 ? ' · ★ ' + b3.toFixed(1) + ' s' : ''} <kbd>T</kbd></button>`;
   const ch = chapStarts().filter(i => i <= best);
   if (ch.length > 1) {
     h += '<div class="chap">Rozdział: ' + ch.map((i, k) =>
@@ -613,6 +615,7 @@ function buildMenu() {
     if (m === 'addp') { menuAdd = true; menuErr = ''; buildMenu(); return; }
     if (m === 'del') { if (confirm('Usunąć gracza ' + PL.cur + ' i wszystkie jego postępy?')) { delPlayer(PL.cur); buildMenu(); } return; }
     if (m === 'cont') contGame(); else if (m === 'new') beginGame(); else if (m === 'ngp') ngGame(); else if (m === 'rush') rushGame();
+    else if (m === '3d') location.href = '3d.html';
     else chapGame(+b.dataset.i);
   }));
 }
@@ -625,6 +628,7 @@ function titleKey(e) {
   if (e.key === 'n' || e.key === 'N') { beginGame(); return; }
   if ((e.key === 'p' || e.key === 'P') && META.ngc) { ngGame(); return; }
   if ((e.key === 'b' || e.key === 'B') && rushList().length && META.lords.length) { rushGame(); return; }
+  if (e.key === 't' || e.key === 'T') { location.href = '3d.html'; return; }
   const d = parseInt(e.key, 10);
   if (d >= 1 && d <= 9) {
     const ch = chapStarts().filter(i => i <= (META.best || 0));

@@ -209,6 +209,7 @@ Na granicy komnat otwarty rząd musi być suchy albo zalany po obu stronach – 
 | `levels.js` | `LEVELS` – definicje poziomów i komnat |
 | `game.js` | silnik: wejście (klawiatura, dotyk, pełny ekran), stan, komnaty, fizyka, gracz, wrogowie, aura, QTE, pływanie, pułapki, rysowanie, światło, dźwięk, pętla |
 | `ship.js` | loty myśliwcem w pseudo-3D z hangarem ulepszeń (`startShip`, `updShip`, `drawShip`, `shipHint`, `SHIP`, `SHIP.phase` = shop/fly/boss/jump/won) |
+| `3d.html` | **Bonus 3D: Taras Cytadeli** – osobna plansza w pełnym 3D (czysty WebGL2, bez zależności): cienie, HDR, bloom, mgła, PBR; przeskocz po lewitujących platformach na wieżę i pokonaj Lorda Varrakha. Uruchamiana z menu (przycisk 🌄 lub klawisz T). Sterowanie: WASD/strzałki – ruch, mysz (przeciągnij) – kamera, kółko – przybliżenie, Spacja – skok, J/klik – cios, K/prawy przycisk – blok (blok w chwili zamachu Lorda ogłusza go), F – pełny ekran, Esc – menu, R – od nowa; na dotyku drążek + przyciski. Upadek w przepaść = −1 ♥ i powrót do punktu kontrolnego. Rekord czasu w `localStorage` `gow_bonus3d` |
 
 Kolejność skryptów: `meta.js → levels.js → game.js → ship.js`.
 
