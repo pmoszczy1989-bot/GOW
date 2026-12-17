@@ -600,6 +600,8 @@ function buildMenu() {
   if (rushList().length && META.lords.length) h += `<button data-m="rush" title="Walki z pokonanymi Lordami jedna po drugiej">⚔ Starcia z Lordami (${rushList().length}) <kbd>B</kbd></button>`;
   const b3 = +lsGet('gow_bonus3d') || 0;
   h += `<button data-m="3d" title="Osobny poziom w pełnym 3D (WebGL2): platformy i pojedynek z Lordem">🌄 Bonus 3D: Taras Cytadeli${b3 ? ' · ★ ' + b3.toFixed(1) + ' s' : ''} <kbd>T</kbd></button>`;
+  const b4 = +lsGet('gow_bonus3d2') || 0;
+  h += `<button data-m="3d2" title="Pełny poziom 3D we wnętrzu krypty: wszystkie moce, seria ciosów, skoki, ciche zabójstwa i Lord">🏛 Bonus 3D: Krypta Zakonu${b4 ? ' · ★ ' + b4.toFixed(1) + ' s' : ''} <kbd>Y</kbd></button>`;
   const ch = chapStarts().filter(i => i <= best);
   if (ch.length > 1) {
     h += '<div class="chap">Rozdział: ' + ch.map((i, k) =>
@@ -616,6 +618,7 @@ function buildMenu() {
     if (m === 'del') { if (confirm('Usunąć gracza ' + PL.cur + ' i wszystkie jego postępy?')) { delPlayer(PL.cur); buildMenu(); } return; }
     if (m === 'cont') contGame(); else if (m === 'new') beginGame(); else if (m === 'ngp') ngGame(); else if (m === 'rush') rushGame();
     else if (m === '3d') location.href = '3d.html';
+    else if (m === '3d2') location.href = '3d2.html';
     else chapGame(+b.dataset.i);
   }));
 }
@@ -629,6 +632,7 @@ function titleKey(e) {
   if ((e.key === 'p' || e.key === 'P') && META.ngc) { ngGame(); return; }
   if ((e.key === 'b' || e.key === 'B') && rushList().length && META.lords.length) { rushGame(); return; }
   if (e.key === 't' || e.key === 'T') { location.href = '3d.html'; return; }
+  if (e.key === 'y' || e.key === 'Y') { location.href = '3d2.html'; return; }
   const d = parseInt(e.key, 10);
   if (d >= 1 && d <= 9) {
     const ch = chapStarts().filter(i => i <= (META.best || 0));

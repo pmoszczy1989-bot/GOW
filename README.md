@@ -209,31 +209,6 @@ Na granicy komnat otwarty rząd musi być suchy albo zalany po obu stronach – 
 | `levels.js` | `LEVELS` – definicje poziomów i komnat |
 | `game.js` | silnik: wejście (klawiatura, dotyk, pełny ekran), stan, komnaty, fizyka, gracz, wrogowie, aura, QTE, pływanie, pułapki, rysowanie, światło, dźwięk, pętla |
 | `ship.js` | loty myśliwcem w pseudo-3D z hangarem ulepszeń (`startShip`, `updShip`, `drawShip`, `shipHint`, `SHIP`, `SHIP.phase` = shop/fly/boss/jump/won) |
-| `3d.html` | **Bonus 3D: Taras Cytadeli** – osobna plansza w pełnym 3D (czysty WebGL2, bez zależności): cienie, HDR, bloom, mgła, PBR; przeskocz po lewitujących platformach na wieżę i pokonaj Lorda Varrakha. Uruchamiana z menu (przycisk 🌄 lub klawisz T). Sterowanie: WASD/strzałki – ruch, mysz (przeciągnij) – kamera, kółko – przybliżenie, Spacja – skok, J/klik – cios, K/prawy przycisk – blok (blok w chwili zamachu Lorda ogłusza go), F – pełny ekran, Esc – menu, R – od nowa; na dotyku drążek + przyciski. Upadek w przepaść = −1 ♥ i powrót do punktu kontrolnego. Rekord czasu w `localStorage` `gow_bonus3d` |
-
-Kolejność skryptów: `meta.js → levels.js → game.js → ship.js`.
-
-Kluczowe funkcje: `loadLevel`, `mkRoom`/`enterRoom`/`roomCheck` (komnaty), `update(dt)` (krok 1/60 s),
-`updPlayer`, `SKILLS`/`skl`/`drawTree` (drzewko, sloty `game.slots`), `auraPull`/`auraPush`/`updQte`, `ventOn`, `startSwim`/`updO2`, `updPlats`, `updMines`, `startFinisher`,
-`hitFoe`, `updTrooper`, `updLord`, `buildBG` (tło wg `THEMES`, klucz `BGS[lvl:komnata]`), `drawFig` (style `STY`),
-`gait` (chód/bieg z kinematyką nóg), `drawWater`, `drawAuraFx`, `lighting`, `drawEmissive`, `draw`, `drawWin`, `fit`.
-
-Współrzędne gry to 320×200; płótno renderuje w 2–4× wyższej rozdzielczości (`RS`). Napisy (`txt()`) trafiają na
-warstwę `#txt` w pełnej rozdzielczości ekranu.
-
-## Test
-
-W konsoli przeglądarki dostępny jest obiekt `window.GOW` (`P`, `FOES`, `BOLTS`, `gate`, `lvl`, `ROOMS`, `ri`, `RD`,
-`MINES`, `PLATS`, `SHIP`, `game`, `K`, `PR`, `LEVELS`, `update`, `draw`, `loadLevel`, `enterRoom`, `newGame`,
-`restart`, `start`, `STEP`). Przykład – każdy poziom bez wyjątków:
-
-```js
-window.requestAnimationFrame = () => {};
-for (let i = 0; i < GOW.LEVELS.length; i++) {
-  GOW.loadLevel(i);
-  for (let s = 0; s < 600; s++) { GOW.update(GOW.STEP); for (const k in GOW.PR) delete GOW.PR[k]; }
-  GOW.draw();
-}
-```
-
-Szybka kontrola składni: `node --check meta.js game.js levels.js ship.js` (każdy plik osobno).
+| `3d.html` | **Bonus 3D: Taras Cytadeli** – osobna plansza w pełnym 3D (czysty WebGL2, bez zależności, silnik w `g3d.js`): cienie, HDR, bloom, mgła, PBR; przeskocz po lewitujących platformach na wieżę i pokonaj Lorda Varrakha. Uruchamiana z menu (przycisk 🌄 lub klawisz T). Sterowanie: WASD/strzałki – ruch, mysz (przeciągnij) – kamera, kółko – przybliżenie, Spacja – skok, J/klik – cios, K/prawy przycisk – blok (blok w chwili zamachu Lorda ogłusza go), F – pełny ekran, Esc – menu, R – od nowa; na dotyku drążek + przyciski. Upadek w przepaść = −1 ♥ i powrót do punktu kontrolnego. Rekord czasu w `localStorage` `gow_bonus3d` |
+| `g3d.js` | wspólny silnik 3D (WebGL2) dla plansz bonusowych: macierze, shadery (cienie, HDR, bloom, PBR, tryb wnętrza, 12 świateł punktowych), siatki, materiały `MAT`, `box`/`pillar`/`torch`, postacie `charDraws` (rycerz, Lord, żołnierz z karabinem), fizyka `moveEnt`/`groundAt`, dźwięki `sfx`, `render(draws, lights, view)`, `seg` |
+| `3d2.html` + `k3d.js` | **Bonus 3D: Krypta Zakonu** – pełny poziom 3D w zamkniętych salach (5 komnat: Sala Wejściowa, Rozpadlina, Korytarz Pieczęci, Galeria Straży, Arena Lorda) ze wszystkimi mocami (1–8: Przyciąganie, Odepchnięcie, Tarcza, Omamienie, Leczenie, Rzut ostrzem, Uścisk, Pioruny) i umiejętnościami: seria 5 ciosów (J), blok/odbijanie strzałów (K), zryw (Shift), podwójny skok, megaskok (C), ciche zabójstwa, zwarcie ostrzy z wykończeniem mocą. Zagadki: dźwignia (Przyciąganie), blok-most (Odepchnięcie), pole siłowe. Lord: rzut ostrzem (blok odbija), przyzwanie dronów. Menu: przycisk 🏛 lub klawisz Y. Na telefonie/tablecie: drążek (lewa połowa ekranu), przeciąganie – kamera, dwa palce – zoom, przyciski ZRYW/MEGA/KAMERA/BLOK/CIOS/SKOK i pasek mocy. Rekord w `localStorage` `gow_bonus3d2` |

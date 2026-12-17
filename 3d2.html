@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>GOW 3D – Krypta Zakonu</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Georgia,serif;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100vw;height:100vh;cursor:grab}
+#hud{position:fixed;left:18px;top:14px;color:#f3e6cf;text-shadow:0 2px 6px #000;pointer-events:none}
+#hud h1{margin:0;font-size:22px;letter-spacing:3px;font-weight:normal}
+#hud p{margin:4px 0 0;font-size:12.5px;opacity:.8;max-width:620px;line-height:1.45}
+#err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;color:#fff;font:16px sans-serif;text-align:center}
+.bar i{display:inline-block;width:22px;height:9px;margin-right:3px;background:#3a2a2a;border:1px solid #000;transform:skewX(-20deg)}
+#pbar{position:fixed;left:18px;bottom:16px;color:#f3e6cf;text-shadow:0 2px 4px #000;font-size:13px;pointer-events:none}
+#pbar .on{background:linear-gradient(#9fe4ff,#3a8cff);box-shadow:0 0 6px #4af}
+#aura{width:160px;height:8px;margin-top:6px;background:#1a1a2a;border:1px solid #000;transform:skewX(-20deg)}
+#aura b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#4a3cff,#b090ff);box-shadow:0 0 8px #86f}
+#ebar{position:fixed;left:50%;top:16px;transform:translateX(-50%);display:none;text-align:center;color:#ffb8a8;text-shadow:0 2px 4px #000;font-size:14px;letter-spacing:2px;pointer-events:none}
+#ebar .on{background:linear-gradient(#ff9a80,#d01810);box-shadow:0 0 6px #f42}
+#ebar i{width:14px}
+#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 160px 40px rgba(200,0,0,.8)}
+#hint{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);color:#f3e6cf;text-shadow:0 2px 6px #000;font-size:15px;transition:opacity .6s;pointer-events:none;text-align:center;width:80vw}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);color:#ffe2a0;text-shadow:0 0 12px #f80,0 2px 4px #000;font-size:28px;letter-spacing:4px;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
+#powers{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px}
+#powers button{position:relative;width:54px;height:62px;padding:2px 0 0;border:1px solid #8a7a60;border-radius:6px;background:rgba(18,14,24,.72);color:#f3e6cf;cursor:pointer;font:10px Georgia,serif;touch-action:none}
+#powers button svg{width:30px;height:30px;fill:none;stroke:#d8c8ff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#powers button .k{position:absolute;left:4px;top:2px;font-size:11px;color:#ffd890}
+#powers button .c{display:block;opacity:.75}
+#powers button.off{opacity:.38}
+#powers button.cd{box-shadow:inset 0 0 0 2px #fff4}
+#powers button.act{border-color:#ffd890;box-shadow:0 0 10px #fc8}
+#qte{position:fixed;left:50%;top:30%;transform:translateX(-50%);display:none;text-align:center;color:#fff;text-shadow:0 2px 6px #000;pointer-events:none}
+#qte h3{margin:0 0 8px;font-size:22px;letter-spacing:4px;color:#ffd890;font-weight:normal}
+#qbar{width:340px;height:16px;border:2px solid #fff6;background:linear-gradient(90deg,#d0281877,#2a2a2a55 50%,#3a8cff77);position:relative}
+#qbar b{position:absolute;top:-6px;width:6px;height:28px;margin-left:-3px;background:#fff;box-shadow:0 0 10px #fff}
+#qte p{font-size:13px;margin:8px 0 0}
+#msg{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.55);color:#f3e6cf;text-align:center;cursor:pointer}
+#msg h2{font-size:44px;letter-spacing:6px;margin:0 0 12px;font-weight:normal;color:#ffd890}
+#msg p{margin:6px;font-size:17px} kbd{border:1px solid #887;border-radius:3px;padding:0 5px;font-size:13px}
+#menu3{position:fixed;right:14px;top:12px;font:14px Georgia,serif;color:#f3e6cf;background:rgba(20,16,12,.6);border:1px solid #876;padding:5px 10px;cursor:pointer}
+#touch{display:none}
+body.touch #touch{display:block}
+body.touch #hud{display:none}
+body.touch #powers{bottom:auto;top:56px;left:auto;right:10px;transform:none;flex-wrap:wrap;width:240px;justify-content:flex-end}
+body.touch #hint{bottom:auto;top:58px;left:12px;transform:none;width:calc(100vw - 280px);text-align:left;font-size:12.5px}
+body.touch #pbar{bottom:auto;top:12px}
+body.touch #toast{font-size:20px}
+body.touch #qte p{font-size:12px}
+body,canvas{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#rot{display:none}
+@media (orientation:portrait){body.touch #rot{display:flex;position:fixed;left:0;right:0;top:40%;justify-content:center;color:#ffd890;font-size:15px;text-shadow:0 2px 6px #000;pointer-events:none}}
+@media (max-height:430px){#touch .btns{grid-template-columns:repeat(3,56px);gap:8px}#touch button{width:56px;height:56px;font-size:11px}body.touch #powers{width:200px}body.touch #powers button{width:44px;height:50px}body.touch #powers button svg{width:24px;height:24px}}
+#touch .btns{position:fixed;right:16px;bottom:20px;display:grid;grid-template-columns:repeat(3,66px);gap:10px}
+#touch button{width:66px;height:66px;border-radius:50%;border:2px solid rgba(255,230,190,.5);background:rgba(30,24,18,.45);color:#f3e6cf;font:bold 12px Georgia,serif;touch-action:none}
+#stick{position:fixed;display:none;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:2px solid rgba(255,230,190,.4);pointer-events:none}
+#knob{position:absolute;left:30px;top:30px;width:50px;height:50px;border-radius:50%;background:rgba(255,230,190,.35)}
+body.touch canvas{touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><h1>BONUS 3D · KRYPTA ZAKONU</h1><p>WASD – ruch · Spacja – skok (w powietrzu: podwójny) · Shift – zryw aury · C – megaskok · J / klik – cios (seria do 5) · K / prawy przycisk – blok · 1–8 – moce · mysz – kamera · F – pełny ekran · Esc – menu</p></div>
+<div id="pbar" class="bar">RYCERZ<br><span id="php"></span><div id="aura"><b></b></div></div>
+<div id="ebar" class="bar">LORD VARRAKH<br><span id="ehp"></span></div>
+<div id="hint"></div>
+<div id="toast"></div>
+<div id="powers"></div>
+<div id="qte"><h3>ZWARCIE OSTRZY!</h3><div id="qbar"><b></b></div><p>Wciskaj <kbd>J</kbd> / CIOS – moc (1–8) daje mocne pchnięcie i wykończenie</p></div>
+<div id="hurt"></div>
+<button id="menu3" onclick="location.href='index.html'">← Menu GOW</button>
+<div id="stick"><div id="knob"></div></div>
+<div id="touch"><div class="btns"><button data-k="dash">ZRYW</button><button data-k="mega">MEGA</button><button data-k="cam">KAMERA</button><button data-k="blk">BLOK</button><button data-k="atk">CIOS</button><button data-k="jmp">SKOK</button></div></div>
+<div id="rot">↻ Obróć urządzenie poziomo</div>
+<div id="msg"></div>
+<div id="err">Ta przeglądarka nie obsługuje WebGL2.</div>
+<script src="g3d.js?v=1"></script>
+<script src="k3d.js?v=1"></script>
+</body>
+</html>
